@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.16] 正式版 v1.0.4：文字サイズ可変スケーラー（小/標準/大/特大）永続化、箇条書き右寄せ余白拡張、スマホタブ切替＆コアロジック完全維持
+// [稼働Ver 作業版 Rev.17] 正式版 v1.0.4：Markdownコンテナ共通クラス(.markdown-body)完全付与、Mermaidベクター特大スケーリング展開、箇条書きぶら下げインデント根本統一
 
 const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
 const FALLBACK_MODEL = 'gemini-flash-lite-latest';
@@ -395,9 +395,17 @@ function getDynamicReferenceYearMonth() {
   return `${BASE_FLOOR_YEAR}年${BASE_FLOOR_MONTH}月`;
 }
 
-// 図解拡大モーダル制御
+// 図解拡大モーダル制御（ベクタースケーリング・特大表示化）
 function openDiagramZoomModal(svgHtml) {
   DOM.diagramZoomBody.innerHTML = svgHtml;
+  // SVGタグに自動付与されている固定max-widthを解除し、画面幅一杯に美しく拡大させる
+  const svgEl = DOM.diagramZoomBody.querySelector('svg');
+  if (svgEl) {
+    svgEl.removeAttribute('width');
+    svgEl.removeAttribute('height');
+    svgEl.style.maxWidth = '100%';
+    svgEl.style.height = 'auto';
+  }
   DOM.diagramZoomModal.style.display = 'flex';
 }
 
@@ -1099,7 +1107,7 @@ async function renderChatHistory() {
   DOM.chatMessages.scrollTop = DOM.chatMessages.scrollHeight;
 }
 
-// チャットメッセージ追加
+// チャットメッセージ追加（Markdown共通クラス markdown-body を完全付与）
 async function appendMessageToDOM(role, text, image = null, scroll = true, msgIndex = null) {
   const container = document.createElement('div');
   container.className = `chat-bubble-container ${role}`;
@@ -1127,6 +1135,8 @@ async function appendMessageToDOM(role, text, image = null, scroll = true, msgIn
 
   const textDiv = document.createElement('div');
   if (role === 'model' && typeof marked !== 'undefined') {
+    // 根本改修：チャット側のAI回答にも共通の markdown-body クラスを確実に付与
+    textDiv.className = 'markdown-body chat-markdown-content';
     const cleanContent = text.replace(/\[SUGGEST_SEARCH:?.*?\]/gi, '').trim();
     textDiv.innerHTML = marked.parse(cleanContent || text);
     await renderMermaidSafely(textDiv);
