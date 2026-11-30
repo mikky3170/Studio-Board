@@ -1,4 +1,4 @@
-/* [稼働Ver 作業版 Rev.14] 箇条書きインデント右寄せ拡張＆文字サイズ可変スケーラー対応CSS */
+/* [稼働Ver 作業版 Rev.15] 正式版 v1.0.4：Markdown共通ぶら下げインデント根本統一、ツールバードックスタイル（スマホ横向き崩れ防止）、Mermaidベクタースケーリング拡大CSS */
 
 :root {
   /* ========================================================
@@ -576,6 +576,7 @@ body.theme-pop .header-select-box {
   border: 1px solid rgba(6, 182, 212, 0.4);
 }
 
+/* パネルヘッダー（タイトルとツールバードックの完全分離・流動設計） */
 .panel-header {
   padding: 10px 18px;
   display: flex;
@@ -585,23 +586,39 @@ body.theme-pop .header-select-box {
   min-height: 56px;
   z-index: 10;
   flex-shrink: 0;
+  gap: 12px;
 }
 
 .panel-title {
   display: flex;
   align-items: center;
   gap: 10px;
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .panel-title h2 {
   font-size: 0.95rem;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+/* ツールバードック（1行完全固定・不自然な改行防止・スムーズ横スクロール対応） */
 .panel-controls {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+}
+
+.panel-controls::-webkit-scrollbar {
+  display: none;
 }
 
 /* 3段階思考スタンスセレクタ */
@@ -614,6 +631,7 @@ body.theme-pop .header-select-box {
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-button);
+  flex-shrink: 0;
 }
 
 body.theme-light .thinking-mode-box,
@@ -659,6 +677,7 @@ body.theme-pop .thinking-mode-box {
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   user-select: none;
   box-shadow: var(--shadow-button);
+  flex-shrink: 0;
 }
 
 .btn:active:not(:disabled) {
@@ -776,6 +795,7 @@ body.theme-pop .btn-icon {
   background: rgba(255, 255, 255, 0.05);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-medium);
+  flex-shrink: 0;
 }
 body.theme-light .toggle-control,
 body.theme-pop .toggle-control {
@@ -793,6 +813,7 @@ body.theme-pop .toggle-control {
   display: inline-block;
   width: 32px;
   height: 18px;
+  flex-shrink: 0;
 }
 .switch input { opacity: 0; width: 0; height: 0; }
 .slider {
@@ -820,26 +841,28 @@ input:checked + .slider { background-color: var(--accent-primary); }
 input:checked + .slider:before { transform: translateX(14px); }
 
 /* ========================================================
-   Markdown レンダリング（箇条書き右寄せ余白拡張＆文字スケール連動）
+   Markdown共通レンダリング（全画面・チャット・キャンバス完全統一）
+   箇条書き・数字リストの左端ベタ付き根絶 ＆ ぶら下げインデント構造
    ======================================================== */
 .markdown-body {
   color: var(--text-main);
   font-size: var(--content-font-size);
   line-height: 1.8;
   transition: font-size 0.2s ease;
+  width: 100%;
 }
 .markdown-body h1, .markdown-body h2, .markdown-body h3 {
-  margin-top: 26px;
+  margin-top: 24px;
   margin-bottom: 12px;
   font-weight: 700;
 }
 .markdown-body h1 {
-  font-size: 1.45em;
+  font-size: 1.4em;
   border-bottom: 2px solid var(--accent-canvas-light);
   padding-bottom: 8px;
 }
 .markdown-body h2 {
-  font-size: 1.2em;
+  font-size: 1.18em;
   color: var(--accent-primary);
   border-left: 4px solid var(--accent-primary);
   padding-left: 12px;
@@ -848,21 +871,22 @@ input:checked + .slider:before { transform: translateX(14px); }
   font-size: 1.05em;
   color: var(--accent-secondary);
 }
-.markdown-body p { margin-bottom: 14px; }
+.markdown-body p { margin-bottom: 12px; }
 
-/* 箇条書き（ul, ol）：左ギリギリを完全解消し、右へしっかり余裕を持たせた設計 */
+/* 箇条書き（ul, ol）：ブラウザ外側配置(outside)＋大幅パディングで左端から確実に分離 */
 .markdown-body ul,
 .markdown-body ol {
-  list-style-position: inside !important;
-  margin-left: 2.4em !important;           /* 点を枠線から確実に右へ逃がす */
-  padding-left: 0.4em !important;
+  list-style-position: outside !important;
+  margin-top: 8px !important;
   margin-bottom: 16px !important;
+  margin-left: 0 !important;
+  padding-left: 2.6rem !important; /* 左枠線から点・番号を約36px〜40px内側に逃がす */
 }
 
 .markdown-body li {
   margin-bottom: 8px !important;
   line-height: 1.75 !important;
-  padding-left: 0.3em !important;
+  padding-left: 0.35rem !important; /* マーカーと文字の間の自然な隙間 */
 }
 
 .markdown-body li > p {
@@ -870,15 +894,14 @@ input:checked + .slider:before { transform: translateX(14px); }
   margin-bottom: 0;
 }
 
-/* ネストされた子箇条書き：さらに内側へゆったりインデント */
+/* ネストされた子箇条書き：さらに内側へ一段階インデント */
 .markdown-body ul ul,
 .markdown-body ol ul,
 .markdown-body ul ol,
 .markdown-body ol ol {
-  list-style-position: inside !important;
-  margin-left: 2.0em !important;
   margin-top: 6px !important;
   margin-bottom: 6px !important;
+  padding-left: 1.8rem !important;
 }
 
 .markdown-body blockquote {
@@ -1191,7 +1214,7 @@ body.theme-pop .btn-zoom-diagram {
 }
 
 .chat-bubble {
-  padding: 16px 20px;
+  padding: 16px 22px;
   border-radius: var(--radius-lg);
   font-size: var(--bubble-font-size);
   line-height: 1.68;
@@ -1495,7 +1518,7 @@ body.theme-pop .btn-input-tool {
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.8);
+  background: rgba(0, 0, 0, 0.82);
   backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
@@ -1700,15 +1723,17 @@ body.theme-pop .model-info-box {
   gap: 12px;
 }
 
-/* Mermaid図解 拡大モーダル */
+/* ========================================================
+   Mermaid図解 拡大モーダル（ベクタースケーリング・特大表示対応）
+   ======================================================== */
 .diagram-zoom-card {
-  width: 92vw;
-  height: 90vh;
-  max-width: 1400px;
+  width: 95vw;
+  height: 92vh;
+  max-width: 1600px;
   background: var(--modal-bg);
   border: 1px solid var(--border-canvas);
   border-radius: var(--radius-xl);
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -1723,21 +1748,27 @@ body.theme-pop .model-info-box {
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--accent-canvas-light);
+  flex-shrink: 0;
 }
 .diagram-zoom-body {
   flex: 1;
   overflow: auto;
-  padding: 36px;
+  padding: 40px 24px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.2);
+  background: rgba(0, 0, 0, 0.35);
+  -webkit-overflow-scrolling: touch;
 }
+
+/* 拡大モーダル内部のSVGベクター特大スケーリング */
 .diagram-zoom-body svg {
-  max-width: 95%;
-  max-height: 95%;
-  width: auto;
-  height: auto;
+  width: auto !important;
+  height: auto !important;
+  min-width: 720px !important; /* 強制的に幅を広げて文字を特大化 */
+  max-width: 96% !important;
+  display: block;
+  margin: auto;
 }
 
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -1769,7 +1800,7 @@ body.theme-pop .model-info-box {
 }
 
 /* ========================================================
-   スマホ専用 レスポンシブスタイル（PC表示完全不可侵）
+   スマホ専用 レスポンシブスタイル（縦・横ランドスケープ両対応）
    ======================================================== */
 @media (max-width: 768px) {
   :root {
@@ -1873,21 +1904,41 @@ body.theme-pop .model-info-box {
     padding: 12px 14px;
   }
 
+  /* パネルヘッダーのスマホ最適化（改行防止・1行ツールバードック固定） */
   .panel-header {
-    padding: 8px 12px;
-    min-height: 48px;
+    padding: 6px 10px;
+    min-height: 46px;
+    gap: 8px;
+  }
+
+  .panel-title {
+    flex: 0 1 auto;
   }
 
   .panel-title h2 {
-    font-size: 0.88rem;
+    font-size: 0.84rem;
   }
 
   .panel-controls {
-    gap: 4px;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    gap: 6px;
   }
 
   .panel-controls .toggle-control .toggle-label {
     display: none;
+  }
+
+  /* 拡大モーダルのスマホ時調整 */
+  .diagram-zoom-card {
+    width: 98vw;
+    height: 94vh;
+  }
+  .diagram-zoom-body {
+    padding: 20px 10px;
+  }
+  .diagram-zoom-body svg {
+    min-width: 550px !important;
   }
 
   /* iOS Safariの自動ズーム防止：入力欄フォントサイズをジャスト16pxに固定 */
@@ -1905,5 +1956,37 @@ body.theme-pop .model-info-box {
 
   .quick-chips-guide {
     display: none;
+  }
+}
+
+/* スマホ横向き（ランドスケープ・画面高さが低い場合）の特化スリムスタイル */
+@media (max-height: 520px) and (orientation: landscape) {
+  :root {
+    --header-height: 44px;
+  }
+
+  .panel-header {
+    min-height: 42px;
+    padding: 4px 10px;
+  }
+
+  .panel-title h2 {
+    font-size: 0.8rem;
+  }
+
+  .thinking-mode-box {
+    padding: 2px 6px;
+  }
+
+  .thinking-mode-label {
+    display: none;
+  }
+
+  .thinking-mode-select {
+    font-size: 0.72rem;
+  }
+
+  .chat-input-area {
+    padding: 6px 10px 8px;
   }
 }
