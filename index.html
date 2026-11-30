@@ -1,4 +1,4 @@
-<!-- [稼働Ver 作業版 Rev.9] 正式版 v1.0.3、スマホ完全両対応タブバー配備、PC版完全不可侵、リストインデント＆Mermaid複数行文字切れ防止構造 -->
+<!-- [稼働Ver 作業版 Rev.10] 文字サイズスケーラーセレクタ配備、箇条書き右寄せ余白拡張、スマホ・PC両対応完全版 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -15,9 +15,9 @@
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
 </head>
-<body class="theme-dark">
+<body class="theme-dark font-size-md">
   <div class="app-container">
-    <!-- ヘッダーバー（タイトル完全中央固定・ステータス右連結・右側機能配置の最適化） -->
+    <!-- ヘッダーバー（タイトル完全中央固定・ステータス右連結・文字サイズ＆テーマセレクタ配置） -->
     <header class="app-header">
       <div class="header-left"></div>
 
@@ -28,9 +28,9 @@
             <i class="fa-solid fa-shapes"></i>
           </div>
           <h1 class="header-title">Dual Canvas & Chat</h1>
-          <span class="version-badge">v1.0.3</span>
+          <span class="version-badge">v1.0.4</span>
         </div>
-        <!-- 統合ステータスドック（タイトルの右側に安定配置、文字が伸縮してもタイトル位置は不変） -->
+        <!-- 統合ステータスドック -->
         <div id="unified-status-box" class="unified-status-box status-ready" title="システム状態">
           <span id="status-pulse-dot" class="status-pulse-dot"></span>
           <i id="status-icon" class="fa-solid fa-circle-check"></i>
@@ -38,7 +38,7 @@
         </div>
       </div>
 
-      <!-- 右側：人間工学配置（一括保存 → 復元 → テーマ → ガイド → 設定） -->
+      <!-- 右側：人間工学配置（一括保存 → 復元 → 文字サイズ → テーマ → ガイド → 設定） -->
       <div class="header-right">
         <!-- プロジェクト一括保存 -->
         <button id="btn-download-all" class="btn btn-sm btn-bundle-export" title="キャンバスとチャット全履歴をまとめて1つのMarkdownファイルに保存">
@@ -50,10 +50,21 @@
         </button>
         <input type="file" id="file-restore-input" accept=".md,text/markdown" style="display: none;">
 
+        <!-- 文字サイズスケーラーセレクタ（UI枠組みを崩さず本文テキストのみを拡大縮小） -->
+        <div class="header-select-box" title="文字サイズ変更（画面崩れを起こさずテキストのみを拡大縮小）">
+          <i class="fa-solid fa-font header-select-icon"></i>
+          <select id="select-font-size" class="header-native-select">
+            <option value="sm">文字: 小</option>
+            <option value="md" selected>文字: 標準</option>
+            <option value="lg">文字: 大</option>
+            <option value="xl">文字: 特大</option>
+          </select>
+        </div>
+
         <!-- 画面テーマ切り替えセレクタ -->
-        <div class="theme-selector-box" title="画面テーマ切り替え">
-          <i class="fa-solid fa-palette theme-icon"></i>
-          <select id="select-theme" class="theme-select">
+        <div class="header-select-box" title="画面テーマ切り替え">
+          <i class="fa-solid fa-palette header-select-icon"></i>
+          <select id="select-theme" class="header-native-select">
             <option value="dark">ダーク</option>
             <option value="light">ライト</option>
             <option value="pop">ポップ</option>
@@ -333,6 +344,10 @@
                 <tr>
                   <td><code>📂 復元</code></td>
                   <td>過去に保存した一括保存Markdownファイルを読み込み、<strong>キャンバスとチャット全履歴を時系列通り完全復元</strong>します。</td>
+                </tr>
+                <tr>
+                  <td><code>🔤 文字サイズ</code></td>
+                  <td>ヘッダーから「小 / 標準 / 大 / 特大」を選択し、<strong>操作バーやレイアウトを崩さずにテキストの大きさだけを快適に変更</strong>します。</td>
                 </tr>
                 <tr>
                   <td><code>🔄 更新</code></td>
