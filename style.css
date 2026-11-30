@@ -1,4 +1,4 @@
-/* [稼働Ver 作業版 Rev.12] スマホ完全両対応レスポンシブCSS、リスト項目インデント適正化、Mermaid複数行（3〜4行）文字切れ完全根絶 */
+/* [稼働Ver 作業版 Rev.14] 箇条書きインデント右寄せ拡張＆文字サイズ可変スケーラー対応CSS */
 
 :root {
   /* ========================================================
@@ -61,6 +61,10 @@
   --font-sans: 'Inter', 'Noto Sans JP', sans-serif;
   --font-mono: 'JetBrains Mono', monospace;
   --header-height: 60px;
+
+  /* 文字サイズスケーラー変数（標準: 1.0） */
+  --content-font-size: 0.95rem;
+  --bubble-font-size: 0.94rem;
 
   /* Mermaid高コントラスト視認性変数（ダーク用） */
   --mermaid-node-bg: #1e293b;
@@ -174,6 +178,26 @@ body.theme-pop {
   --mermaid-label-bg: #fae8ff;
 }
 
+/* ========================================================
+   文字サイズスケーラー制御（小・標準・大・特大）
+   ======================================================== */
+body.font-size-sm {
+  --content-font-size: 0.85rem;
+  --bubble-font-size: 0.84rem;
+}
+body.font-size-md {
+  --content-font-size: 0.95rem;
+  --bubble-font-size: 0.94rem;
+}
+body.font-size-lg {
+  --content-font-size: 1.08rem;
+  --bubble-font-size: 1.06rem;
+}
+body.font-size-xl {
+  --content-font-size: 1.22rem;
+  --bubble-font-size: 1.18rem;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -185,7 +209,7 @@ body {
   background-color: var(--bg-app);
   color: var(--text-main);
   height: 100vh;
-  height: 100dvh; /* モバイルのキーボード対応 */
+  height: 100dvh;
   overflow: hidden;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
@@ -396,7 +420,8 @@ body.theme-pop .version-badge {
   transform: translateY(-1px);
 }
 
-.theme-selector-box {
+/* セレクタ共通ボックス（テーマ / 文字サイズ） */
+.header-select-box {
   display: flex;
   align-items: center;
   gap: 5px;
@@ -406,17 +431,17 @@ body.theme-pop .version-badge {
   border-radius: var(--radius-md);
 }
 
-body.theme-light .theme-selector-box,
-body.theme-pop .theme-selector-box {
+body.theme-light .header-select-box,
+body.theme-pop .header-select-box {
   background: #ffffff;
 }
 
-.theme-icon {
+.header-select-icon {
   font-size: 0.8rem;
   color: var(--accent-canvas-light);
 }
 
-.theme-select {
+.header-native-select {
   background: transparent;
   border: none;
   font-family: var(--font-sans);
@@ -427,7 +452,7 @@ body.theme-pop .theme-selector-box {
   cursor: pointer;
 }
 
-.theme-select option {
+.header-native-select option {
   background: var(--bg-header);
   color: var(--text-main);
 }
@@ -446,7 +471,7 @@ body.theme-pop .theme-selector-box {
    スマホ専用：画面切り替えタブバー（PCでは完全非表示）
    ======================================================== */
 .mobile-tab-bar {
-  display: none; /* デフォルト（PC）では影も形も存在しない */
+  display: none;
   width: 100%;
   background: var(--bg-header);
   border-bottom: 1px solid var(--border-medium);
@@ -795,12 +820,13 @@ input:checked + .slider { background-color: var(--accent-primary); }
 input:checked + .slider:before { transform: translateX(14px); }
 
 /* ========================================================
-   Markdown レンダリング（リストインデント位置適正化）
+   Markdown レンダリング（箇条書き右寄せ余白拡張＆文字スケール連動）
    ======================================================== */
 .markdown-body {
   color: var(--text-main);
-  font-size: 0.95rem;
+  font-size: var(--content-font-size);
   line-height: 1.8;
+  transition: font-size 0.2s ease;
 }
 .markdown-body h1, .markdown-body h2, .markdown-body h3 {
   margin-top: 26px;
@@ -808,42 +834,51 @@ input:checked + .slider:before { transform: translateX(14px); }
   font-weight: 700;
 }
 .markdown-body h1 {
-  font-size: 1.45rem;
+  font-size: 1.45em;
   border-bottom: 2px solid var(--accent-canvas-light);
   padding-bottom: 8px;
 }
 .markdown-body h2 {
-  font-size: 1.2rem;
+  font-size: 1.2em;
   color: var(--accent-primary);
   border-left: 4px solid var(--accent-primary);
   padding-left: 12px;
 }
 .markdown-body h3 {
-  font-size: 1.05rem;
+  font-size: 1.05em;
   color: var(--accent-secondary);
 }
 .markdown-body p { margin-bottom: 14px; }
 
-/* リスト階層のインデントを最適化（黒点・白点が左すぎる問題を完全解消） */
-.markdown-body ul, .markdown-body ol {
-  padding-left: 28px;
-  margin-bottom: 14px;
+/* 箇条書き（ul, ol）：左ギリギリを完全解消し、右へしっかり余裕を持たせた設計 */
+.markdown-body ul,
+.markdown-body ol {
+  list-style-position: inside !important;
+  margin-left: 2.4em !important;           /* 点を枠線から確実に右へ逃がす */
+  padding-left: 0.4em !important;
+  margin-bottom: 16px !important;
 }
+
 .markdown-body li {
-  margin-bottom: 6px;
-  line-height: 1.7;
+  margin-bottom: 8px !important;
+  line-height: 1.75 !important;
+  padding-left: 0.3em !important;
 }
+
 .markdown-body li > p {
-  margin-bottom: 6px;
+  display: inline;
+  margin-bottom: 0;
 }
-/* ネストされた子リストの字下げをより明確に */
+
+/* ネストされた子箇条書き：さらに内側へゆったりインデント */
 .markdown-body ul ul,
 .markdown-body ol ul,
 .markdown-body ul ol,
 .markdown-body ol ol {
-  padding-left: 24px;
-  margin-top: 5px;
-  margin-bottom: 6px;
+  list-style-position: inside !important;
+  margin-left: 2.0em !important;
+  margin-top: 6px !important;
+  margin-bottom: 6px !important;
 }
 
 .markdown-body blockquote {
@@ -891,7 +926,7 @@ body.theme-light .markdown-body pre {
   width: 100%;
   border-collapse: collapse;
   margin: 18px 0;
-  font-size: 0.92rem;
+  font-size: 0.92em;
   background: var(--bg-canvas-card);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -919,7 +954,7 @@ body.theme-pop .markdown-body th {
 }
 
 /* ========================================================
-   Mermaid 高コントラスト視認性 ＆ 複数行（3〜4行）文字切れ完全根絶スタイル
+   Mermaid 高コントラスト視認性 ＆ 複数行文字切れ防止スタイル
    ======================================================== */
 .mermaid-wrapper {
   position: relative;
@@ -937,14 +972,12 @@ body.theme-pop .markdown-body th {
   -webkit-overflow-scrolling: touch;
 }
 
-/* SVG全体の描画領域を外側へ自然に解放 */
 .mermaid svg {
   max-width: 100%;
   height: auto;
   overflow: visible !important;
 }
 
-/* ノード境界とテキストのクリッピング解除 */
 .mermaid .node,
 .mermaid .node rect,
 .mermaid .node circle,
@@ -953,7 +986,6 @@ body.theme-pop .markdown-body th {
   overflow: visible !important;
 }
 
-/* 全テーマでの高コントラスト文字色・背景色強制補正 */
 .mermaid .node rect,
 .mermaid .node polygon,
 .mermaid .node circle {
@@ -986,7 +1018,6 @@ body.theme-pop .markdown-body th {
   font-weight: 600 !important;
 }
 
-/* ノード内部テキストの3〜4行改行時における文字切れ・切断完全防止 */
 .mermaid .node foreignObject {
   overflow: visible !important;
   display: flex !important;
@@ -995,7 +1026,7 @@ body.theme-pop .markdown-body th {
 }
 
 .mermaid .node foreignObject div {
-  line-height: 1.35 !important; /* 黄金比の行間 */
+  line-height: 1.35 !important;
   padding: 2px 6px !important;
   text-align: center !important;
   word-break: break-word !important;
@@ -1067,7 +1098,7 @@ body.theme-pop .btn-zoom-diagram {
   border: none;
   color: var(--text-main);
   font-family: var(--font-mono);
-  font-size: 0.95rem;
+  font-size: var(--content-font-size);
   line-height: 1.7;
   outline: none;
   resize: none;
@@ -1162,11 +1193,12 @@ body.theme-pop .btn-zoom-diagram {
 .chat-bubble {
   padding: 16px 20px;
   border-radius: var(--radius-lg);
-  font-size: 0.94rem;
+  font-size: var(--bubble-font-size);
   line-height: 1.68;
   word-break: break-word;
   position: relative;
   box-shadow: var(--shadow-panel);
+  transition: font-size 0.2s ease;
 }
 .chat-bubble-container.user .chat-bubble {
   background: var(--bubble-user-bg);
@@ -1745,7 +1777,7 @@ body.theme-pop .model-info-box {
   }
 
   .app-header {
-    padding: 0 12px;
+    padding: 0 10px;
   }
 
   .header-left {
@@ -1756,32 +1788,32 @@ body.theme-pop .model-info-box {
   .header-center {
     position: static;
     transform: none;
-    gap: 8px;
+    gap: 6px;
   }
 
   .brand-logo-glow {
-    width: 28px;
-    height: 28px;
-    font-size: 0.95rem;
+    width: 26px;
+    height: 26px;
+    font-size: 0.85rem;
   }
 
   .header-title {
-    font-size: 0.96rem;
+    font-size: 0.92rem;
   }
 
   .version-badge {
-    display: none; /* スマホ幅では非表示にして省スペース化 */
+    display: none;
   }
 
   .unified-status-box {
-    padding: 3px 8px;
-    font-size: 0.72rem;
-    max-width: 130px;
+    padding: 3px 6px;
+    font-size: 0.7rem;
+    max-width: 110px;
   }
 
-  /* 右側ボタングループの省スペース化（テキストを隠しアイコン中心に） */
+  /* 右側ボタングループの省スペース化 */
   .header-right {
-    gap: 5px;
+    gap: 4px;
   }
 
   .header-right .btn .btn-text {
@@ -1789,15 +1821,15 @@ body.theme-pop .model-info-box {
   }
 
   .header-right .btn {
-    padding: 6px 8px;
+    padding: 5px 7px;
   }
 
-  .theme-selector-box {
-    padding: 4px 6px;
+  .header-select-box {
+    padding: 3px 5px;
   }
 
-  .theme-select {
-    font-size: 0.72rem;
+  .header-native-select {
+    font-size: 0.7rem;
   }
 
   /* スマホ専用タブバーの表示 */
@@ -1839,7 +1871,6 @@ body.theme-pop .model-info-box {
 
   .chat-bubble {
     padding: 12px 14px;
-    font-size: 0.9rem;
   }
 
   .panel-header {
@@ -1859,7 +1890,7 @@ body.theme-pop .model-info-box {
     display: none;
   }
 
-  /* iOS Safariの自動ズーム防止：入力欄フォントサイズをジャスト16pxに */
+  /* iOS Safariの自動ズーム防止：入力欄フォントサイズをジャスト16pxに固定 */
   .chat-input {
     font-size: 16px !important;
   }
