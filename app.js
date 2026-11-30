@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.15] 正式版 v1.0.3：スマホ完全両対応タブ切り替え、Mermaid縦パディング拡張（3〜4行文字切れ完全根絶）、画像圧縮・判断材料表自動生成維持
+// [稼働Ver 作業版 Rev.16] 正式版 v1.0.4：文字サイズ可変スケーラー（小/標準/大/特大）永続化、箇条書き右寄せ余白拡張、スマホタブ切替＆コアロジック完全維持
 
 const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
 const FALLBACK_MODEL = 'gemini-flash-lite-latest';
@@ -6,6 +6,7 @@ const STORAGE_KEY_API = 'gemini_dual_hub_api_key';
 const STORAGE_KEY_CANVAS = 'gemini_dual_hub_canvas_data';
 const STORAGE_KEY_CHAT = 'gemini_dual_hub_chat_history';
 const STORAGE_KEY_THEME = 'gemini_dual_hub_theme';
+const STORAGE_KEY_FONT_SIZE = 'gemini_dual_hub_font_size';
 const STORAGE_KEY_THINKING_MODE = 'gemini_dual_hub_thinking_mode';
 const REQUEST_TIMEOUT_MS = 45000; // 45秒タイムアウト
 const MIN_REQUEST_INTERVAL_MS = 4000; // 429防止用最低インターバル4秒
@@ -39,6 +40,7 @@ const DEFAULT_CANVAS_TEMPLATE = `# 思考キャンバス\n\nここに議論の�
 // アプリケーション状態
 const state = {
   currentTheme: 'dark',
+  currentFontSize: 'md',
   thinkingMode: 'balanced',
   apiKey: '',
   chatHistory: [],
@@ -58,8 +60,9 @@ const state = {
 
 // DOM要素参照
 const DOM = {
-  // ヘッダー・統合ステータス・テーマ
+  // ヘッダー・統合ステータス・文字サイズ・テーマ
   selectTheme: document.getElementById('select-theme'),
+  selectFontSize: document.getElementById('select-font-size'),
   unifiedStatusBox: document.getElementById('unified-status-box'),
   statusPulseDot: document.getElementById('status-pulse-dot'),
   statusIcon: document.getElementById('status-icon'),
@@ -165,11 +168,27 @@ function initMermaid() {
 // テーマ切り替え処理
 function applyTheme(themeName) {
   state.currentTheme = themeName;
-  document.body.className = `theme-${themeName}`;
+  updateBodyClasses();
   DOM.selectTheme.value = themeName;
   localStorage.setItem(STORAGE_KEY_THEME, themeName);
   initMermaid();
   renderCanvas();
+}
+
+// 文字サイズ切り替え処理（UI崩れを起こさずコンテンツ文字サイズのみ変更）
+function applyFontSize(sizeName) {
+  if (!['sm', 'md', 'lg', 'xl'].includes(sizeName)) sizeName = 'md';
+  state.currentFontSize = sizeName;
+  updateBodyClasses();
+  if (DOM.selectFontSize) {
+    DOM.selectFontSize.value = sizeName;
+  }
+  localStorage.setItem(STORAGE_KEY_FONT_SIZE, sizeName);
+}
+
+// bodyクラスの一括同期ヘルパー（テーマと文字サイズを両立）
+function updateBodyClasses() {
+  document.body.className = `theme-${state.currentTheme} font-size-${state.currentFontSize}`;
 }
 
 // 思考スタンス切り替え
@@ -192,10 +211,19 @@ function applyThinkingMode(mode) {
 function loadStoredSettings() {
   const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
   if (savedTheme && ['dark', 'light', 'pop'].includes(savedTheme)) {
-    applyTheme(savedTheme);
+    state.currentTheme = savedTheme;
   } else {
-    applyTheme('dark');
+    state.currentTheme = 'dark';
   }
+
+  const savedFontSize = localStorage.getItem(STORAGE_KEY_FONT_SIZE);
+  if (savedFontSize && ['sm', 'md', 'lg', 'xl'].includes(savedFontSize)) {
+    state.currentFontSize = savedFontSize;
+  } else {
+    state.currentFontSize = 'md';
+  }
+  applyTheme(state.currentTheme);
+  applyFontSize(state.currentFontSize);
 
   const savedMode = localStorage.getItem(STORAGE_KEY_THINKING_MODE);
   if (savedMode && THINKING_MODES[savedMode]) {
@@ -239,6 +267,14 @@ function initEventListeners() {
   DOM.btnDownloadAll.addEventListener('click', downloadAllSessionAsMarkdown);
   DOM.btnRestoreSession.addEventListener('click', () => DOM.fileRestoreInput.click());
   DOM.fileRestoreInput.addEventListener('change', handleRestoreFileSelect);
+
+  // 文字サイズスケーラー変更
+  if (DOM.selectFontSize) {
+    DOM.selectFontSize.addEventListener('change', (e) => {
+      applyFontSize(e.target.value);
+      setUnifiedStatus('info', `文字サイズを「${e.target.selectedOptions[0].text}」に変更`, 'fa-font', 3);
+    });
+  }
 
   // モバイル用タブ切り替え
   if (DOM.tabBtnCanvas && DOM.tabBtnChat) {
