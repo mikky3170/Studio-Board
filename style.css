@@ -1,4 +1,4 @@
-/* [稼働Ver 作業版 Rev.15] 正式版 v1.0.4：Markdown共通ぶら下げインデント根本統一、ツールバードックスタイル（スマホ横向き崩れ防止）、Mermaidベクタースケーリング拡大CSS */
+/* [稼働Ver 作業版 Rev.16] スマホ時最上部ヘッダーのタイトルスマート縮約＆ボタンドック横スワイプ化（ボタン欠け完全根絶）、PC表示完全不可侵 */
 
 :root {
   /* ========================================================
@@ -278,6 +278,7 @@ body {
   color: #fff;
   font-size: 1.1rem;
   box-shadow: 0 0 18px var(--accent-glow);
+  flex-shrink: 0;
 }
 
 .header-title {
@@ -331,6 +332,7 @@ body.theme-pop .version-badge {
   box-shadow: var(--shadow-button);
   max-width: 240px;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .status-text {
@@ -429,6 +431,7 @@ body.theme-pop .version-badge {
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
+  flex-shrink: 0;
 }
 
 body.theme-light .header-select-box,
@@ -1800,51 +1803,65 @@ body.theme-pop .model-info-box {
 }
 
 /* ========================================================
-   スマホ専用 レスポンシブスタイル（縦・横ランドスケープ両対応）
+   スマホ専用 レスポンシブスタイル（アプローチA：タイトル縮約＆ボタンスワイプ）
    ======================================================== */
 @media (max-width: 768px) {
   :root {
     --header-height: 52px;
   }
 
+  /* 最上部ヘッダー：固定中央配置を解除し、流動フレックス化 */
   .app-header {
-    padding: 0 10px;
+    padding: 0 8px;
+    gap: 8px;
+    justify-content: flex-start;
   }
 
   .header-left {
     display: none;
   }
 
-  /* 中央タイトルとステータスをコンパクト化 */
+  /* タイトルとステータスを左側にスマートコンパクト配置 */
   .header-center {
     position: static;
     transform: none;
     gap: 6px;
+    flex-shrink: 0;
   }
 
   .brand-logo-glow {
-    width: 26px;
-    height: 26px;
-    font-size: 0.85rem;
+    width: 28px;
+    height: 28px;
+    font-size: 0.9rem;
   }
 
-  .header-title {
-    font-size: 0.92rem;
-  }
-
+  /* タイトルの長い文字列とバージョンを隠し、横幅を右側へ大量開放 */
+  .header-title,
   .version-badge {
-    display: none;
+    display: none !important;
   }
 
+  /* ステータスバッジの極小スマート化 */
   .unified-status-box {
     padding: 3px 6px;
-    font-size: 0.7rem;
-    max-width: 110px;
+    font-size: 0.68rem;
+    max-width: 82px;
+    gap: 4px;
   }
 
-  /* 右側ボタングループの省スペース化 */
+  /* 右側ボタングループ：横スクロール可能なツールストリップ化（ボタン欠け完全根絶） */
   .header-right {
-    gap: 4px;
+    flex: 1 1 auto;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    justify-content: flex-start;
+    gap: 5px;
+    padding: 2px 0;
+    min-width: 0;
+  }
+
+  .header-right::-webkit-scrollbar {
+    display: none;
   }
 
   .header-right .btn .btn-text {
@@ -1852,15 +1869,15 @@ body.theme-pop .model-info-box {
   }
 
   .header-right .btn {
-    padding: 5px 7px;
+    padding: 6px 8px;
   }
 
   .header-select-box {
-    padding: 3px 5px;
+    padding: 3px 6px;
   }
 
   .header-native-select {
-    font-size: 0.7rem;
+    font-size: 0.72rem;
   }
 
   /* スマホ専用タブバーの表示 */
