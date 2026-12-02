@@ -1,28 +1,28 @@
-/* [稼働Ver 作業版 Rev.16] スマホ時最上部ヘッダーのタイトルスマート縮約＆ボタンドック横スワイプ化（ボタン欠け完全根絶）、PC表示完全不可侵 */
+/* [稼働Ver 作業版 Rev.18] デザイン＆操作性フルリファイン：スマホ時見出し切替（論点・結論ボード / Geminiチャット）、最上部ヘッダー右寄せ極小ボタンドック、高級ネオングロー＆入力ポッド化、PC完全不可侵 */
 
 :root {
   /* ========================================================
      デフォルト（ダークテーマ：サイバーエレガンス）
      ======================================================== */
-  --bg-app: #07090e;
-  --bg-header: rgba(11, 15, 23, 0.94);
+  --bg-app: #06080d;
+  --bg-header: rgba(10, 14, 22, 0.92);
   
-  --bg-canvas: #090d16;
-  --bg-canvas-card: rgba(16, 22, 35, 0.88);
+  --bg-canvas: #080c15;
+  --bg-canvas-card: rgba(15, 21, 34, 0.88);
   --accent-canvas: #6366f1;
   --accent-canvas-light: #a5b4fc;
-  --border-canvas: rgba(99, 102, 241, 0.22);
+  --border-canvas: rgba(99, 102, 241, 0.24);
   
-  --bg-chat: #080b12;
-  --bg-chat-card: rgba(14, 19, 30, 0.88);
+  --bg-chat: #070a12;
+  --bg-chat-card: rgba(13, 18, 29, 0.88);
   --accent-chat: #06b6d4;
   --accent-chat-light: #67e8f9;
-  --border-chat: rgba(6, 182, 212, 0.22);
+  --border-chat: rgba(6, 182, 212, 0.24);
   
   --accent-primary: #3b82f6;
   --accent-secondary: #8b5cf6;
   --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%);
-  --accent-glow: rgba(59, 130, 246, 0.4);
+  --accent-glow: rgba(59, 130, 246, 0.45);
   
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
@@ -44,10 +44,10 @@
   --bubble-user-bg: linear-gradient(135deg, rgba(37, 99, 235, 0.45), rgba(124, 58, 237, 0.45));
   --bubble-user-border: rgba(147, 197, 253, 0.35);
   --bubble-user-text: #ffffff;
-  --input-box-bg: rgba(8, 11, 18, 0.92);
-  --modal-bg: #0f1422;
+  --input-box-bg: rgba(9, 13, 22, 0.92);
+  --modal-bg: #0d121f;
 
-  --voice-confirm-green: #34d399; /* エメラルドグリーン */
+  --voice-confirm-green: #34d399;
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -112,13 +112,12 @@ body.theme-light {
   --input-box-bg: #ffffff;
   --modal-bg: #ffffff;
 
-  --voice-confirm-green: #059669; /* ディープグリーン */
+  --voice-confirm-green: #059669;
 
   --shadow-button: 0 1px 3px rgba(0, 0, 0, 0.08);
   --shadow-button-primary: 0 4px 12px rgba(37, 99, 235, 0.25);
   --shadow-panel: 0 4px 20px rgba(0, 0, 0, 0.06);
 
-  /* Mermaid高コントラスト視認性変数（ライト用） */
   --mermaid-node-bg: #ffffff;
   --mermaid-node-border: #2563eb;
   --mermaid-node-text: #0f172a;
@@ -164,13 +163,12 @@ body.theme-pop {
   --input-box-bg: #ffffff;
   --modal-bg: #ffffff;
 
-  --voice-confirm-green: #10b981; /* 鮮やかなミントグリーン */
+  --voice-confirm-green: #10b981;
 
   --shadow-button: 0 2px 5px rgba(147, 51, 234, 0.1);
   --shadow-button-primary: 0 4px 14px rgba(236, 72, 153, 0.3);
   --shadow-panel: 0 6px 24px rgba(147, 51, 234, 0.08);
 
-  /* Mermaid高コントラスト視認性変数（ポップ用） */
   --mermaid-node-bg: #ffffff;
   --mermaid-node-border: #8b5cf6;
   --mermaid-node-text: #1e1b4b;
@@ -179,7 +177,7 @@ body.theme-pop {
 }
 
 /* ========================================================
-   文字サイズスケーラー制御（小・標準・大・特大）
+   文字サイズスケーラー制御
    ======================================================== */
 body.font-size-sm {
   --content-font-size: 0.85rem;
@@ -228,7 +226,7 @@ body {
 }
 
 /* ========================================================
-   ヘッダー（タイトル完全中央固定・ステータス右連結）
+   ヘッダー（PC：タイトル完全中央固定・ステータス右連結）
    ======================================================== */
 .app-header {
   height: var(--header-height);
@@ -279,6 +277,10 @@ body {
   font-size: 1.1rem;
   box-shadow: 0 0 18px var(--accent-glow);
   flex-shrink: 0;
+  transition: transform 0.25s ease;
+}
+.brand-logo-glow:hover {
+  transform: rotate(6deg) scale(1.05);
 }
 
 .header-title {
@@ -432,6 +434,11 @@ body.theme-pop .version-badge {
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
   flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+.header-select-box:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--border-strong);
 }
 
 body.theme-light .header-select-box,
@@ -478,7 +485,7 @@ body.theme-pop .header-select-box {
   width: 100%;
   background: var(--bg-header);
   border-bottom: 1px solid var(--border-medium);
-  padding: 4px 10px;
+  padding: 5px 12px;
   gap: 8px;
   z-index: 90;
   flex-shrink: 0;
@@ -499,7 +506,7 @@ body.theme-pop .header-select-box {
   background: rgba(255, 255, 255, 0.04);
   color: var(--text-muted);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .mobile-tab-btn.active {
@@ -548,6 +555,7 @@ body.theme-pop .header-select-box {
   align-items: center;
   justify-content: center;
   font-size: 0.85rem;
+  transition: transform 0.2s ease;
 }
 
 .canvas-badge {
@@ -579,7 +587,7 @@ body.theme-pop .header-select-box {
   border: 1px solid rgba(6, 182, 212, 0.4);
 }
 
-/* パネルヘッダー（タイトルとツールバードックの完全分離・流動設計） */
+/* パネルヘッダー */
 .panel-header {
   padding: 10px 18px;
   display: flex;
@@ -608,7 +616,15 @@ body.theme-pop .header-select-box {
   text-overflow: ellipsis;
 }
 
-/* ツールバードック（1行完全固定・不自然な改行防止・スムーズ横スクロール対応） */
+/* パネル見出し表示切り替え（デフォルト：PC用表示、スマホ用非表示） */
+.panel-title-text-pc {
+  display: inline;
+}
+.panel-title-text-mobile {
+  display: none;
+}
+
+/* ツールバードック */
 .panel-controls {
   display: flex;
   align-items: center;
@@ -731,7 +747,7 @@ body.theme-pop .btn-secondary {
 }
 
 .btn-update-action {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.3), rgba(59, 130, 246, 0.3));
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.32), rgba(59, 130, 246, 0.32));
   border: 1px solid rgba(165, 180, 252, 0.6);
   color: var(--text-main);
 }
@@ -739,7 +755,7 @@ body.theme-dark .btn-update-action {
   color: #ffffff;
 }
 .btn-update-action:hover:not(:disabled) {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.5), rgba(59, 130, 246, 0.5));
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.52), rgba(59, 130, 246, 0.52));
   transform: translateY(-1px);
 }
 
@@ -876,20 +892,20 @@ input:checked + .slider:before { transform: translateX(14px); }
 }
 .markdown-body p { margin-bottom: 12px; }
 
-/* 箇条書き（ul, ol）：ブラウザ外側配置(outside)＋大幅パディングで左端から確実に分離 */
+/* 箇条書き（ul, ol）：ぶら下げインデント構造 */
 .markdown-body ul,
 .markdown-body ol {
   list-style-position: outside !important;
   margin-top: 8px !important;
   margin-bottom: 16px !important;
   margin-left: 0 !important;
-  padding-left: 2.6rem !important; /* 左枠線から点・番号を約36px〜40px内側に逃がす */
+  padding-left: 2.6rem !important;
 }
 
 .markdown-body li {
   margin-bottom: 8px !important;
   line-height: 1.75 !important;
-  padding-left: 0.35rem !important; /* マーカーと文字の間の自然な隙間 */
+  padding-left: 0.35rem !important;
 }
 
 .markdown-body li > p {
@@ -897,7 +913,7 @@ input:checked + .slider:before { transform: translateX(14px); }
   margin-bottom: 0;
 }
 
-/* ネストされた子箇条書き：さらに内側へ一段階インデント */
+/* ネストされた子箇条書き */
 .markdown-body ul ul,
 .markdown-body ol ul,
 .markdown-body ul ol,
@@ -980,7 +996,7 @@ body.theme-pop .markdown-body th {
 }
 
 /* ========================================================
-   Mermaid 高コントラスト視認性 ＆ 複数行文字切れ防止スタイル
+   Mermaid 高コントラスト視認性 ＆ スタイル
    ======================================================== */
 .mermaid-wrapper {
   position: relative;
@@ -1363,6 +1379,7 @@ body.theme-pop .quick-chip.chip-highlight {
   color: var(--accent-chat-light);
 }
 
+/* 入力ボックス・コンテナ（高品位ポッドスタイル） */
 .input-box-container {
   display: flex;
   flex-direction: column;
@@ -1372,6 +1389,10 @@ body.theme-pop .quick-chip.chip-highlight {
   padding: 6px 12px 10px;
   transition: all 0.25s ease;
   box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+.input-box-container:focus-within {
+  border-color: rgba(99, 102, 241, 0.55);
+  box-shadow: 0 0 16px rgba(99, 102, 241, 0.18), inset 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 .input-box-container.drag-over {
   border-color: var(--accent-chat-light);
@@ -1727,7 +1748,7 @@ body.theme-pop .model-info-box {
 }
 
 /* ========================================================
-   Mermaid図解 拡大モーダル（ベクタースケーリング・特大表示対応）
+   Mermaid図解 拡大モーダル
    ======================================================== */
 .diagram-zoom-card {
   width: 95vw;
@@ -1764,11 +1785,10 @@ body.theme-pop .model-info-box {
   -webkit-overflow-scrolling: touch;
 }
 
-/* 拡大モーダル内部のSVGベクター特大スケーリング */
 .diagram-zoom-body svg {
   width: auto !important;
   height: auto !important;
-  min-width: 720px !important; /* 強制的に幅を広げて文字を特大化 */
+  min-width: 720px !important;
   max-width: 96% !important;
   display: block;
   margin: auto;
@@ -1803,25 +1823,27 @@ body.theme-pop .model-info-box {
 }
 
 /* ========================================================
-   スマホ専用 レスポンシブスタイル（アプローチA：タイトル縮約＆ボタンスワイプ）
+   スマホ専用 レスポンシブスタイル
+   ・見出し短縮切り替え（論点・結論ボード / Geminiチャット）
+   ・最上部ヘッダーの超コンパクト化 ＆ 右寄せドック化
    ======================================================== */
 @media (max-width: 768px) {
   :root {
-    --header-height: 52px;
+    --header-height: 50px;
   }
 
-  /* 最上部ヘッダー：固定中央配置を解除し、流動フレックス化 */
+  /* 最上部ヘッダー：左の極小ロゴと右寄せボタンドックの流動設計 */
   .app-header {
     padding: 0 8px;
-    gap: 8px;
-    justify-content: flex-start;
+    gap: 6px;
+    justify-content: space-between;
   }
 
   .header-left {
     display: none;
   }
 
-  /* タイトルとステータスを左側にスマートコンパクト配置 */
+  /* 左側：ロゴと極小パルスステータス */
   .header-center {
     position: static;
     transform: none;
@@ -1832,10 +1854,11 @@ body.theme-pop .model-info-box {
   .brand-logo-glow {
     width: 28px;
     height: 28px;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
+    box-shadow: 0 0 10px var(--accent-glow);
   }
 
-  /* タイトルの長い文字列とバージョンを隠し、横幅を右側へ大量開放 */
+  /* タイトルの長い文字列とバージョンを隠す */
   .header-title,
   .version-badge {
     display: none !important;
@@ -1845,17 +1868,17 @@ body.theme-pop .model-info-box {
   .unified-status-box {
     padding: 3px 6px;
     font-size: 0.68rem;
-    max-width: 82px;
+    max-width: 76px;
     gap: 4px;
   }
 
-  /* 右側ボタングループ：横スクロール可能なツールストリップ化（ボタン欠け完全根絶） */
+  /* 右側ボタングループ：極小化 ＆ 右寄せ（justify-content: flex-end） */
   .header-right {
     flex: 1 1 auto;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    justify-content: flex-start;
-    gap: 5px;
+    justify-content: flex-end; /* 右寄せ化 */
+    gap: 4px; /* 間隔を凝縮 */
     padding: 2px 0;
     min-width: 0;
   }
@@ -1868,16 +1891,31 @@ body.theme-pop .model-info-box {
     display: none;
   }
 
+  /* ボタンの極小コンパクト化 */
   .header-right .btn {
-    padding: 6px 8px;
+    padding: 5px 7px;
+    font-size: 0.74rem;
+    border-radius: var(--radius-sm);
   }
 
+  .header-right .btn i {
+    font-size: 0.78rem;
+  }
+
+  /* セレクタボックスの極小スリム化 */
   .header-select-box {
-    padding: 3px 6px;
+    padding: 3px 5px;
+    gap: 3px;
+    border-radius: var(--radius-sm);
+  }
+
+  .header-select-icon {
+    font-size: 0.72rem;
   }
 
   .header-native-select {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
+    max-width: 58px;
   }
 
   /* スマホ専用タブバーの表示 */
@@ -1921,7 +1959,15 @@ body.theme-pop .model-info-box {
     padding: 12px 14px;
   }
 
-  /* パネルヘッダーのスマホ最適化（改行防止・1行ツールバードック固定） */
+  /* パネル見出しの表示切り替え（スマホ用を表示、PC用を非表示） */
+  .panel-title-text-pc {
+    display: none !important;
+  }
+  .panel-title-text-mobile {
+    display: inline !important;
+  }
+
+  /* パネルヘッダーのスマホ最適化（1行ツールバードック固定） */
   .panel-header {
     padding: 6px 10px;
     min-height: 46px;
@@ -1933,17 +1979,23 @@ body.theme-pop .model-info-box {
   }
 
   .panel-title h2 {
-    font-size: 0.84rem;
+    font-size: 0.86rem;
+    font-weight: 700;
   }
 
   .panel-controls {
     flex: 1 1 auto;
     justify-content: flex-end;
-    gap: 6px;
+    gap: 5px;
   }
 
   .panel-controls .toggle-control .toggle-label {
     display: none;
+  }
+
+  .panel-controls .btn {
+    padding: 5px 8px;
+    font-size: 0.74rem;
   }
 
   /* 拡大モーダルのスマホ時調整 */
@@ -1976,7 +2028,7 @@ body.theme-pop .model-info-box {
   }
 }
 
-/* スマホ横向き（ランドスケープ・画面高さが低い場合）の特化スリムスタイル */
+/* スマホ横向き（ランドスケープ）の特化スリムスタイル */
 @media (max-height: 520px) and (orientation: landscape) {
   :root {
     --header-height: 44px;
