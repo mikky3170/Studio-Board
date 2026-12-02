@@ -1,4 +1,4 @@
-<!-- [稼働Ver 作業版 Rev.18] デザイン＆操作性フルリファイン：スマホ時見出しスマート切替（論点・結論ボード / Geminiチャット）、最上部ヘッダー右寄せ極小ボタンドック配備、PC表示完全不可侵 -->
+<!-- [稼働Ver 作業版 Rev.19] スマホUI完全最適化：1行目ステータス広域表示＆ツール極小アイコン化・右詰め、2行目正式タブ名称（思考キャンバス/壁打ちチャット）、3行目見出し重複根絶＆ツールバー全開放、PC表示完全不可侵 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -17,20 +17,20 @@
 </head>
 <body class="theme-dark font-size-md">
   <div class="app-container">
-    <!-- ヘッダーバー（タイトル完全中央固定・ステータス右連結・文字サイズ＆テーマセレクタ配置） -->
+    <!-- ヘッダーバー（PC：中央固定タイトル＆右端ツール / スマホ：ステータス広域表示＆右詰め極小アイコンツール） -->
     <header class="app-header">
       <div class="header-left"></div>
 
-      <!-- 中央：タイトル完全中央固定 ＆ ステータスドック -->
+      <!-- 中央（PC）：タイトル完全中央固定 ＆ ステータスドック -->
       <div class="header-center">
         <div class="title-fixed-group">
           <div class="brand-logo-glow">
             <i class="fa-solid fa-shapes"></i>
           </div>
           <h1 class="header-title">Dual Canvas & Chat</h1>
-          <span class="version-badge">v1.0.7</span>
+          <span class="version-badge">v1.0.8</span>
         </div>
-        <!-- 統合ステータスドック -->
+        <!-- 統合ステータスドック（スマホ時は画面左〜中央を広く活用） -->
         <div id="unified-status-box" class="unified-status-box status-ready" title="システム状態">
           <span id="status-pulse-dot" class="status-pulse-dot"></span>
           <i id="status-icon" class="fa-solid fa-circle-check"></i>
@@ -38,7 +38,7 @@
         </div>
       </div>
 
-      <!-- 右側：人間工学配置（一括保存 → 復元 → 文字サイズ → テーマ → ガイド → 設定） -->
+      <!-- 右側：完全右詰め極小アイコンツール（保存 → 復元 → 文字サイズ → テーマ → ガイド → 設定） -->
       <div class="header-right">
         <!-- プロジェクト一括保存 -->
         <button id="btn-download-all" class="btn btn-sm btn-bundle-export" title="キャンバスとチャット全履歴をまとめて1つのMarkdownファイルに保存">
@@ -50,8 +50,8 @@
         </button>
         <input type="file" id="file-restore-input" accept=".md,text/markdown" style="display: none;">
 
-        <!-- 文字サイズスケーラーセレクタ（UI枠組みを崩さずテキストのみを拡大縮小） -->
-        <div class="header-select-box" title="文字サイズ変更（画面崩れを起こさずテキストのみを拡大縮小）">
+        <!-- 文字サイズセレクタ（スマホ時は極小アイコン型プルダウン、PC時はテキスト付） -->
+        <div class="header-select-box icon-select-box" title="文字サイズ変更（UIを崩さずテキストのみを拡大縮小）">
           <i class="fa-solid fa-font header-select-icon"></i>
           <select id="select-font-size" class="header-native-select">
             <option value="sm">文字: 小</option>
@@ -61,8 +61,8 @@
           </select>
         </div>
 
-        <!-- 画面テーマ切り替えセレクタ -->
-        <div class="header-select-box" title="画面テーマ切り替え">
+        <!-- テーマ切り替えセレクタ（スマホ時は極小アイコン型プルダウン、PC時はテキスト付） -->
+        <div class="header-select-box icon-select-box" title="画面テーマ切り替え">
           <i class="fa-solid fa-palette header-select-icon"></i>
           <select id="select-theme" class="header-native-select">
             <option value="dark">ダーク</option>
@@ -83,13 +83,13 @@
       </div>
     </header>
 
-    <!-- スマホ専用：画面切り替えタブバー（PC表示時は完全に非表示） -->
+    <!-- スマホ専用：画面切り替えタブバー（正式名称を大きく配置・PC表示時は完全に非表示） -->
     <nav class="mobile-tab-bar" aria-label="モバイル画面切り替え">
       <button type="button" id="tab-btn-canvas" class="mobile-tab-btn" data-panel="canvas">
-        <i class="fa-solid fa-compass-drafting"></i> 論点ボード
+        <i class="fa-solid fa-compass-drafting"></i> 思考キャンバス
       </button>
       <button type="button" id="tab-btn-chat" class="mobile-tab-btn active" data-panel="chat">
-        <i class="fa-solid fa-comments"></i> Geminiチャット
+        <i class="fa-solid fa-comments"></i> 壁打ちチャット
       </button>
     </nav>
 
@@ -102,12 +102,9 @@
             <div class="panel-icon-badge canvas-badge">
               <i class="fa-solid fa-compass-drafting"></i>
             </div>
-            <h2>
-              <span class="panel-title-text-pc">思考キャンバス（論点・結論ボード）</span>
-              <span class="panel-title-text-mobile">論点・結論ボード</span>
-            </h2>
+            <h2>思考キャンバス（論点・結論ボード）</h2>
           </div>
-          <!-- 動線：自動同期 → 今すぐ更新 → 編集 → コピー → 単体保存 → 初期化 -->
+          <!-- ツールバードック（スマホ時は右詰めで全ボタンを広々配置） -->
           <div class="panel-controls">
             <div class="toggle-control" title="チャット発言時に裏側でキャンバスを自動更新（手動更新推奨）">
               <span class="toggle-label"><i class="fa-solid fa-bolt"></i> 自動同期</span>
@@ -156,11 +153,9 @@
             <div class="panel-icon-badge chat-badge">
               <i class="fa-solid fa-comments"></i>
             </div>
-            <h2>
-              <span class="panel-title-text-pc">壁打ちチャット</span>
-              <span class="panel-title-text-mobile">Geminiチャット</span>
-            </h2>
+            <h2>壁打ちチャット</h2>
           </div>
+          <!-- ツールバードック（スマホ時は見出し重複を排して右詰めで余裕配置） -->
           <div class="panel-controls">
             <!-- 3段階思考スタンスセレクタ（ひらめき / 標準 / 厳密） -->
             <div class="thinking-mode-box" title="AIの回答スタンス（温度パラメータ）を切り替えます">
