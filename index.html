@@ -1,4 +1,4 @@
-<!-- [稼働Ver 作業版 Rev.10] 文字サイズスケーラーセレクタ配備、箇条書き右寄せ余白拡張、スマホ・PC両対応完全版 -->
+<!-- [稼働Ver 作業版 Rev.18] デザイン＆操作性フルリファイン：スマホ時見出しスマート切替（論点・結論ボード / Geminiチャット）、最上部ヘッダー右寄せ極小ボタンドック配備、PC表示完全不可侵 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -28,7 +28,7 @@
             <i class="fa-solid fa-shapes"></i>
           </div>
           <h1 class="header-title">Dual Canvas & Chat</h1>
-          <span class="version-badge">v1.0.6</span>
+          <span class="version-badge">v1.0.7</span>
         </div>
         <!-- 統合ステータスドック -->
         <div id="unified-status-box" class="unified-status-box status-ready" title="システム状態">
@@ -50,7 +50,7 @@
         </button>
         <input type="file" id="file-restore-input" accept=".md,text/markdown" style="display: none;">
 
-        <!-- 文字サイズスケーラーセレクタ（UI枠組みを崩さず本文テキストのみを拡大縮小） -->
+        <!-- 文字サイズスケーラーセレクタ（UI枠組みを崩さずテキストのみを拡大縮小） -->
         <div class="header-select-box" title="文字サイズ変更（画面崩れを起こさずテキストのみを拡大縮小）">
           <i class="fa-solid fa-font header-select-icon"></i>
           <select id="select-font-size" class="header-native-select">
@@ -86,10 +86,10 @@
     <!-- スマホ専用：画面切り替えタブバー（PC表示時は完全に非表示） -->
     <nav class="mobile-tab-bar" aria-label="モバイル画面切り替え">
       <button type="button" id="tab-btn-canvas" class="mobile-tab-btn" data-panel="canvas">
-        <i class="fa-solid fa-compass-drafting"></i> 思考キャンバス
+        <i class="fa-solid fa-compass-drafting"></i> 論点ボード
       </button>
       <button type="button" id="tab-btn-chat" class="mobile-tab-btn active" data-panel="chat">
-        <i class="fa-solid fa-comments"></i> 壁打ちチャット
+        <i class="fa-solid fa-comments"></i> Geminiチャット
       </button>
     </nav>
 
@@ -102,7 +102,10 @@
             <div class="panel-icon-badge canvas-badge">
               <i class="fa-solid fa-compass-drafting"></i>
             </div>
-            <h2>思考キャンバス（論点・結論ボード）</h2>
+            <h2>
+              <span class="panel-title-text-pc">思考キャンバス（論点・結論ボード）</span>
+              <span class="panel-title-text-mobile">論点・結論ボード</span>
+            </h2>
           </div>
           <!-- 動線：自動同期 → 今すぐ更新 → 編集 → コピー → 単体保存 → 初期化 -->
           <div class="panel-controls">
@@ -153,7 +156,10 @@
             <div class="panel-icon-badge chat-badge">
               <i class="fa-solid fa-comments"></i>
             </div>
-            <h2>壁打ちチャット</h2>
+            <h2>
+              <span class="panel-title-text-pc">壁打ちチャット</span>
+              <span class="panel-title-text-mobile">Geminiチャット</span>
+            </h2>
           </div>
           <div class="panel-controls">
             <!-- 3段階思考スタンスセレクタ（ひらめき / 標準 / 厳密） -->
