@@ -1,4 +1,4 @@
-/* [稼働Ver 作業版 Rev.18] デザイン＆操作性フルリファイン：スマホ時見出し切替（論点・結論ボード / Geminiチャット）、最上部ヘッダー右寄せ極小ボタンドック、高級ネオングロー＆入力ポッド化、PC完全不可侵 */
+/* [稼働Ver 作業版 Rev.19] スマホUI完全最適化：1行目ステータス広域確保＆ツール極小アイコン化・右詰め、2行目正式タブ名称（思考キャンバス/壁打ちチャット）、3行目見出し重複根絶＆ツールバー全開放、PC完全不可侵 */
 
 :root {
   /* ========================================================
@@ -332,7 +332,7 @@ body.theme-pop .version-badge {
   transition: all 0.25s ease;
   user-select: none;
   box-shadow: var(--shadow-button);
-  max-width: 240px;
+  max-width: 260px;
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -424,7 +424,7 @@ body.theme-pop .version-badge {
   transform: translateY(-1px);
 }
 
-/* セレクタ共通ボックス（テーマ / 文字サイズ） */
+/* セレクタ共通ボックス（PC時：テキスト・矢印付き / スマホ時：アイコン型プルダウン化） */
 .header-select-box {
   display: flex;
   align-items: center;
@@ -434,6 +434,7 @@ body.theme-pop .version-badge {
   border: 1px solid var(--border-medium);
   border-radius: var(--radius-md);
   flex-shrink: 0;
+  position: relative;
   transition: all 0.2s ease;
 }
 .header-select-box:hover {
@@ -449,6 +450,7 @@ body.theme-pop .header-select-box {
 .header-select-icon {
   font-size: 0.8rem;
   color: var(--accent-canvas-light);
+  pointer-events: none;
 }
 
 .header-native-select {
@@ -478,14 +480,14 @@ body.theme-pop .header-select-box {
 }
 
 /* ========================================================
-   スマホ専用：画面切り替えタブバー（PCでは完全非表示）
+   スマホ専用：画面切り替えタブバー（2行目・正式名称）
    ======================================================== */
 .mobile-tab-bar {
   display: none;
   width: 100%;
   background: var(--bg-header);
   border-bottom: 1px solid var(--border-medium);
-  padding: 5px 12px;
+  padding: 6px 12px;
   gap: 8px;
   z-index: 90;
   flex-shrink: 0;
@@ -499,7 +501,7 @@ body.theme-pop .header-select-box {
   gap: 8px;
   padding: 8px 12px;
   font-family: var(--font-sans);
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-weight: 700;
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -587,7 +589,7 @@ body.theme-pop .header-select-box {
   border: 1px solid rgba(6, 182, 212, 0.4);
 }
 
-/* パネルヘッダー */
+/* パネルヘッダー（3行目） */
 .panel-header {
   padding: 10px 18px;
   display: flex;
@@ -614,14 +616,6 @@ body.theme-pop .header-select-box {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-/* パネル見出し表示切り替え（デフォルト：PC用表示、スマホ用非表示） */
-.panel-title-text-pc {
-  display: inline;
-}
-.panel-title-text-mobile {
-  display: none;
 }
 
 /* ツールバードック */
@@ -892,7 +886,6 @@ input:checked + .slider:before { transform: translateX(14px); }
 }
 .markdown-body p { margin-bottom: 12px; }
 
-/* 箇条書き（ul, ol）：ぶら下げインデント構造 */
 .markdown-body ul,
 .markdown-body ol {
   list-style-position: outside !important;
@@ -913,7 +906,6 @@ input:checked + .slider:before { transform: translateX(14px); }
   margin-bottom: 0;
 }
 
-/* ネストされた子箇条書き */
 .markdown-body ul ul,
 .markdown-body ol ul,
 .markdown-body ul ol,
@@ -1824,18 +1816,19 @@ body.theme-pop .model-info-box {
 
 /* ========================================================
    スマホ専用 レスポンシブスタイル
-   ・見出し短縮切り替え（論点・結論ボード / Geminiチャット）
-   ・最上部ヘッダーの超コンパクト化 ＆ 右寄せドック化
+   ・1行目：ステータス最大化 ＆ 右詰め極小アイコンツール
+   ・2行目：タブ文言（思考キャンバス / 壁打ちチャット）
+   ・3行目：見出し重複ゼロ ＆ ツールバー全開放
    ======================================================== */
 @media (max-width: 768px) {
   :root {
-    --header-height: 50px;
+    --header-height: 48px;
   }
 
-  /* 最上部ヘッダー：左の極小ロゴと右寄せボタンドックの流動設計 */
+  /* 1行目：最上部ヘッダー（左〜中央にステータス、右端にツールを右詰め） */
   .app-header {
     padding: 0 8px;
-    gap: 6px;
+    gap: 8px;
     justify-content: space-between;
   }
 
@@ -1843,12 +1836,15 @@ body.theme-pop .model-info-box {
     display: none;
   }
 
-  /* 左側：ロゴと極小パルスステータス */
+  /* 左側〜中央：ロゴ ＆ ステータス広域表示 */
   .header-center {
     position: static;
     transform: none;
+    display: flex;
+    align-items: center;
     gap: 6px;
-    flex-shrink: 0;
+    flex: 1 1 auto;
+    min-width: 0; /* flex縮小を許可 */
   }
 
   .brand-logo-glow {
@@ -1856,71 +1852,84 @@ body.theme-pop .model-info-box {
     height: 28px;
     font-size: 0.85rem;
     box-shadow: 0 0 10px var(--accent-glow);
+    flex-shrink: 0;
   }
 
-  /* タイトルの長い文字列とバージョンを隠す */
+  /* PC用の中央タイトル文字列とバージョンを隠し、ステータスに横幅を全開放 */
   .header-title,
   .version-badge {
     display: none !important;
   }
 
-  /* ステータスバッジの極小スマート化 */
+  /* ステータスバッジの広域表示（ステータス内容をしっかり読めるように拡張） */
   .unified-status-box {
-    padding: 3px 6px;
-    font-size: 0.68rem;
-    max-width: 76px;
-    gap: 4px;
-  }
-
-  /* 右側ボタングループ：極小化 ＆ 右寄せ（justify-content: flex-end） */
-  .header-right {
+    padding: 4px 10px;
+    font-size: 0.72rem;
+    max-width: 100%;
     flex: 1 1 auto;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    justify-content: flex-end; /* 右寄せ化 */
-    gap: 4px; /* 間隔を凝縮 */
-    padding: 2px 0;
-    min-width: 0;
+    gap: 5px;
+    background: rgba(16, 185, 129, 0.12);
   }
 
-  .header-right::-webkit-scrollbar {
-    display: none;
+  /* 右側ボタングループ：完全右詰め・極小アイコンツール化 */
+  .header-right {
+    flex: 0 0 auto;
+    justify-content: flex-end; /* 右端ピタ寄せ */
+    gap: 4px;
+    padding: 0;
+    min-width: auto;
   }
 
   .header-right .btn .btn-text {
-    display: none;
+    display: none !important;
   }
 
-  /* ボタンの極小コンパクト化 */
+  /* ボタンの極小正方形化（タップ領域は32px確保） */
   .header-right .btn {
-    padding: 5px 7px;
-    font-size: 0.74rem;
-    border-radius: var(--radius-sm);
-  }
-
-  .header-right .btn i {
+    width: 32px;
+    height: 32px;
+    padding: 0;
     font-size: 0.78rem;
-  }
-
-  /* セレクタボックスの極小スリム化 */
-  .header-select-box {
-    padding: 3px 5px;
-    gap: 3px;
     border-radius: var(--radius-sm);
+    justify-content: center;
   }
 
-  .header-select-icon {
-    font-size: 0.72rem;
+  /* 文字・テーマセレクタの「アイコン型プルダウン」化 */
+  .header-select-box.icon-select-box {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    position: relative;
+    overflow: hidden;
   }
 
-  .header-native-select {
-    font-size: 0.7rem;
-    max-width: 58px;
+  .header-select-box.icon-select-box .header-select-icon {
+    font-size: 0.8rem;
+    pointer-events: none;
   }
 
-  /* スマホ専用タブバーの表示 */
+  /* ネイティブselectを透明にしてアイコンの上に重ねる（タップで即座に下部にネイティブピッカー出現） */
+  .header-select-box.icon-select-box .header-native-select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* 2行目：スマホ専用タブバー（思考キャンバス / 壁打ちチャット） */
   .mobile-tab-bar {
     display: flex;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .mobile-tab-btn {
+    padding: 7px 10px;
+    font-size: 0.84rem;
   }
 
   /* メインレイアウトを1画面に切り替え */
@@ -1959,38 +1968,29 @@ body.theme-pop .model-info-box {
     padding: 12px 14px;
   }
 
-  /* パネル見出しの表示切り替え（スマホ用を表示、PC用を非表示） */
-  .panel-title-text-pc {
-    display: none !important;
-  }
-  .panel-title-text-mobile {
-    display: inline !important;
-  }
-
-  /* パネルヘッダーのスマホ最適化（1行ツールバードック固定） */
+  /* 3行目：パネルヘッダー（見出し重複を完全排除 ＆ ツールバーを右詰めで広々配置） */
   .panel-header {
     padding: 6px 10px;
-    min-height: 46px;
-    gap: 8px;
+    min-height: 44px;
+    gap: 6px;
+    justify-content: flex-end; /* 全体を右詰めに配置 */
   }
 
+  /* すぐ上のタブと重複する見出しテキストを非表示化（アイコンバッジのみ残す、または全開放） */
   .panel-title {
-    flex: 0 1 auto;
+    display: none !important; /* 見出し文字のダブりを100%根絶 */
   }
 
-  .panel-title h2 {
-    font-size: 0.86rem;
-    font-weight: 700;
-  }
-
+  /* ツールバードックを横幅いっぱいに右詰めで広々と展開 */
   .panel-controls {
-    flex: 1 1 auto;
+    flex: 1 1 100%;
     justify-content: flex-end;
-    gap: 5px;
+    gap: 6px;
+    overflow-x: auto;
   }
 
   .panel-controls .toggle-control .toggle-label {
-    display: none;
+    display: none; /* スイッチ横の長い文字を隠しコンパクト化 */
   }
 
   .panel-controls .btn {
@@ -2031,16 +2031,12 @@ body.theme-pop .model-info-box {
 /* スマホ横向き（ランドスケープ）の特化スリムスタイル */
 @media (max-height: 520px) and (orientation: landscape) {
   :root {
-    --header-height: 44px;
+    --header-height: 42px;
   }
 
   .panel-header {
-    min-height: 42px;
+    min-height: 40px;
     padding: 4px 10px;
-  }
-
-  .panel-title h2 {
-    font-size: 0.8rem;
   }
 
   .thinking-mode-box {
