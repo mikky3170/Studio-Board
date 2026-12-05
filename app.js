@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.18] フェーズ1：Gemini API通信層における自動継続（Auto-Continue）完全性保証統合、音声認識停止時の非同期バッファ完全フラッシュ（末尾切れ防止）実装
+// [稼働Ver 作業版 Rev.20] v1.1.0：ラグジュアリー3大テーマ対応、タイトル自動要約ファイル命名（Googleドライブ本棚運用）、スマホWeb Share共有連携、キャンバス直接編集コード撤廃と完全自動ダッシュボード一本化
 
 const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
 const FALLBACK_MODEL = 'gemini-flash-lite-latest';
@@ -14,6 +14,9 @@ const MIN_REQUEST_INTERVAL_MS = 4000; // 429防止用最低インターバル4�
 // 過去逆戻り防止用 下限年月ガード（2026年11月）
 const BASE_FLOOR_YEAR = 2026;
 const BASE_FLOOR_MONTH = 11;
+
+// 3大ラグジュアリーテーマ定義
+const THEMES = ['imperial', 'aurora', 'titanium'];
 
 // 3段階思考スタンス定義
 const THINKING_MODES = {
@@ -39,14 +42,13 @@ const DEFAULT_CANVAS_TEMPLATE = `# 思考キャンバス\n\nここに議論の�
 
 // アプリケーション状態
 const state = {
-  currentTheme: 'dark',
+  currentTheme: 'imperial',
   currentFontSize: 'md',
   thinkingMode: 'balanced',
   apiKey: '',
   chatHistory: [],
   canvasMarkdown: '',
   canvasBackupSnapshot: '',
-  isCanvasEditing: false,
   isCanvasAutoSync: false,
   isSearchGroundingActive: false,
   isRecordingVoice: false,
@@ -99,15 +101,13 @@ const DOM = {
   btnCloseZoom: document.getElementById('btn-close-zoom'),
   diagramZoomBody: document.getElementById('diagram-zoom-body'),
 
-  // 思考キャンバス
+  // 思考キャンバス（完全自動ダッシュボード）
   toggleCanvasAuto: document.getElementById('toggle-canvas-auto'),
   btnUpdateCanvas: document.getElementById('btn-update-canvas'),
-  btnToggleCanvasEdit: document.getElementById('btn-toggle-canvas-edit'),
   btnCopyCanvas: document.getElementById('btn-copy-canvas'),
   btnDownloadCanvas: document.getElementById('btn-download-canvas'),
   btnClearCanvas: document.getElementById('btn-clear-canvas'),
   canvasPreview: document.getElementById('canvas-preview'),
-  canvasEditor: document.getElementById('canvas-editor'),
   canvasLoadingOverlay: document.getElementById('canvas-loading-overlay'),
   canvasLoadingText: document.getElementById('canvas-loading-text'),
   canvasQuotePopup: document.getElementById('canvas-quote-popup'),
@@ -150,7 +150,7 @@ function initMermaid() {
   if (typeof mermaid !== 'undefined') {
     mermaid.initialize({
       startOnLoad: false,
-      theme: state.currentTheme === 'dark' ? 'dark' : 'neutral',
+      theme: 'dark',
       securityLevel: 'loose',
       fontFamily: 'Inter, Noto Sans JP, sans-serif',
       fontSize: 14,
@@ -167,11 +167,20 @@ function initMermaid() {
   }
 }
 
-// テーマ切り替え処理
+// テーマ切り替え処理（3大ラグジュアリースタイル）
 function applyTheme(themeName) {
+  // 既存テーマ名の互換マッピング
+  if (themeName === 'dark') themeName = 'imperial';
+  if (themeName === 'pop') themeName = 'aurora';
+  if (themeName === 'light') themeName = 'titanium';
+
+  if (!THEMES.includes(themeName)) themeName = 'imperial';
+
   state.currentTheme = themeName;
   updateBodyClasses();
-  DOM.selectTheme.value = themeName;
+  if (DOM.selectTheme) {
+    DOM.selectTheme.value = themeName;
+  }
   localStorage.setItem(STORAGE_KEY_THEME, themeName);
   initMermaid();
   renderCanvas();
@@ -212,10 +221,10 @@ function applyThinkingMode(mode) {
 // ストレージ読み込み
 function loadStoredSettings() {
   const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
-  if (savedTheme && ['dark', 'light', 'pop'].includes(savedTheme)) {
-    state.currentTheme = savedTheme;
+  if (savedTheme) {
+    applyTheme(savedTheme);
   } else {
-    state.currentTheme = 'dark';
+    applyTheme('imperial');
   }
 
   const savedFontSize = localStorage.getItem(STORAGE_KEY_FONT_SIZE);
@@ -224,7 +233,6 @@ function loadStoredSettings() {
   } else {
     state.currentFontSize = 'md';
   }
-  applyTheme(state.currentTheme);
   applyFontSize(state.currentFontSize);
 
   const savedMode = localStorage.getItem(STORAGE_KEY_THINKING_MODE);
@@ -245,10 +253,8 @@ function loadStoredSettings() {
   const savedCanvas = localStorage.getItem(STORAGE_KEY_CANVAS);
   if (savedCanvas) {
     state.canvasMarkdown = savedCanvas;
-    DOM.canvasEditor.value = savedCanvas;
   } else {
     state.canvasMarkdown = DEFAULT_CANVAS_TEMPLATE;
-    DOM.canvasEditor.value = state.canvasMarkdown;
   }
 
   const savedHistory = localStorage.getItem(STORAGE_KEY_CHAT);
@@ -286,7 +292,7 @@ function initEventListeners() {
 
   DOM.selectTheme.addEventListener('change', (e) => {
     applyTheme(e.target.value);
-    setUnifiedStatus('info', `テーマを「${e.target.selectedOptions[0].text}」に変更しました`, 'fa-palette', 3);
+    setUnifiedStatus('info', `テーマを「${e.target.selectedOptions[0].text}」に変更`, 'fa-palette', 3);
   });
 
   DOM.selectThinkingMode.addEventListener('change', (e) => {
@@ -321,11 +327,9 @@ function initEventListeners() {
     );
   });
   DOM.btnUpdateCanvas.addEventListener('click', () => updateCanvasFromAI(true));
-  DOM.btnToggleCanvasEdit.addEventListener('click', toggleCanvasEditMode);
   DOM.btnCopyCanvas.addEventListener('click', copyCanvasToClipboard);
   DOM.btnDownloadCanvas.addEventListener('click', downloadCanvasAsMarkdown);
   DOM.btnClearCanvas.addEventListener('click', clearCanvasContent);
-  DOM.canvasEditor.addEventListener('input', handleCanvasEditorInput);
 
   DOM.canvasPreview.addEventListener('mouseup', handleCanvasTextSelection);
   DOM.btnQuoteToChat.addEventListener('click', applyQuoteToChat);
@@ -400,7 +404,6 @@ function getDynamicReferenceYearMonth() {
 // 図解拡大モーダル制御（ベクタースケーリング・特大表示化）
 function openDiagramZoomModal(svgHtml) {
   DOM.diagramZoomBody.innerHTML = svgHtml;
-  // SVGタグに自動付与されている固定max-widthを解除し、画面幅一杯に美しく拡大させる
   const svgEl = DOM.diagramZoomBody.querySelector('svg');
   if (svgEl) {
     svgEl.removeAttribute('width');
@@ -592,12 +595,11 @@ function unescapeHtml(html) {
   return txt.value;
 }
 
-// Mermaidコード自動修復サニタイザー（文字潰れ・ピンク塗りつぶし等のインラインスタイルを根絶）
+// Mermaidコード自動修復サニタイザー
 function sanitizeMermaidCode(rawText) {
   let clean = unescapeHtml(rawText);
   clean = clean.replace(/^```mermaid\s*/i, '').replace(/```$/i, '').trim();
 
-  // 視認性を破壊するインラインclassDefやstyleの指定を完全除去
   clean = clean.replace(/classDef\s+[\s\S]*?(?=[\r\n]|$)/gi, '');
   clean = clean.replace(/class\s+[\s\S]*?(?=[\r\n]|$)/gi, '');
   clean = clean.replace(/style\s+[\s\S]*?(?=[\r\n]|$)/gi, '');
@@ -683,52 +685,31 @@ function escapeHtml(str) {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// キャンバス描画
-async function renderCanvas() {
+// キャンバス描画（完全自動ダッシュボード・シマー光彩付き）
+async function renderCanvas(withShimmer = false) {
   if (typeof marked === 'undefined') {
     DOM.canvasPreview.textContent = state.canvasMarkdown;
     return;
   }
   DOM.canvasPreview.innerHTML = marked.parse(state.canvasMarkdown || '');
   await renderMermaidSafely(DOM.canvasPreview);
-}
 
-function toggleCanvasEditMode() {
-  state.isCanvasEditing = !state.isCanvasEditing;
-  if (state.isCanvasEditing) {
-    DOM.canvasPreview.style.display = 'none';
-    DOM.canvasEditor.style.display = 'block';
-    DOM.canvasEditor.value = state.canvasMarkdown;
-    DOM.canvasEditor.focus();
-    DOM.btnToggleCanvasEdit.innerHTML = '<i class="fa-solid fa-check"></i> 完了';
-    DOM.btnToggleCanvasEdit.classList.add('btn-primary');
-    DOM.btnToggleCanvasEdit.classList.remove('btn-outline');
-    setUnifiedStatus('info', 'キャンバス直接編集中');
-  } else {
-    state.canvasMarkdown = DOM.canvasEditor.value;
-    localStorage.setItem(STORAGE_KEY_CANVAS, state.canvasMarkdown);
-    renderCanvas();
-    DOM.canvasEditor.style.display = 'none';
-    DOM.canvasPreview.style.display = 'block';
-    DOM.btnToggleCanvasEdit.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> 編集';
-    DOM.btnToggleCanvasEdit.classList.remove('btn-primary');
-    DOM.btnToggleCanvasEdit.classList.add('btn-outline');
-    setUnifiedStatus('ready', 'キャンバスを清書・保存しました', 'fa-circle-check', 3);
+  if (withShimmer) {
+    DOM.canvasPreview.parentElement.classList.remove('canvas-shimmer');
+    void DOM.canvasPreview.parentElement.offsetWidth;
+    DOM.canvasPreview.parentElement.classList.add('canvas-shimmer');
+    setTimeout(() => {
+      DOM.canvasPreview.parentElement.classList.remove('canvas-shimmer');
+    }, 1300);
   }
-}
-
-function handleCanvasEditorInput(e) {
-  state.canvasMarkdown = e.target.value;
-  localStorage.setItem(STORAGE_KEY_CANVAS, state.canvasMarkdown);
 }
 
 // キャンバスクリア
 function clearCanvasContent() {
   if (!confirm('思考キャンバスを初期状態にリセットしますか？\n（右側のチャット履歴はそのまま保持されます）')) return;
   state.canvasMarkdown = DEFAULT_CANVAS_TEMPLATE;
-  DOM.canvasEditor.value = state.canvasMarkdown;
   localStorage.setItem(STORAGE_KEY_CANVAS, state.canvasMarkdown);
-  renderCanvas();
+  renderCanvas(true);
   setUnifiedStatus('ready', 'キャンバスを初期化しました', 'fa-circle-check', 3);
 }
 
@@ -749,32 +730,115 @@ function downloadCanvasAsMarkdown() {
   setUnifiedStatus('ready', 'キャンバスを保存しました', 'fa-circle-down', 3);
 }
 
-// プロジェクト一括保存
-function downloadAllSessionAsMarkdown() {
-  const now = new Date().toISOString().replace('T', ' ').slice(0, 19);
-  let bundleMarkdown = `# プロジェクト思考ログ記録 (${now})\n\n`;
-  bundleMarkdown += `## 思考キャンバス（論点・結論ボード）\n\n`;
-  bundleMarkdown += `${state.canvasMarkdown}\n\n`;
-  bundleMarkdown += `---\n\n`;
-  bundleMarkdown += `## 壁打ちチャット全履歴\n\n`;
-
-  if (state.chatHistory.length === 0) {
-    bundleMarkdown += `_（チャット履歴はありません）_\n`;
-  } else {
-    state.chatHistory.forEach((msg, idx) => {
-      const sender = msg.role === 'user' ? 'あなた' : 'Gemini';
-      bundleMarkdown += `### #${idx + 1} ${sender}\n\n${msg.text}\n\n`;
-    });
+// 会話内容から20文字程度の要約タイトルを自動生成するヘルパー
+async function generateSessionTitleFromChat() {
+  if (!state.chatHistory || state.chatHistory.length === 0) {
+    return '新規相談セッション';
   }
 
-  const blob = new Blob([bundleMarkdown], { type: 'text/markdown;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `project_session_${new Date().toISOString().slice(0, 10)}.md`;
-  a.click();
-  URL.revokeObjectURL(a);
-  setUnifiedStatus('ready', '一括バックアップを保存しました', 'fa-box-archive', 3);
+  // 最初の数件の発話からコアのテーマを抽出
+  const sampleLog = state.chatHistory.slice(0, 4).map(m => `${m.role === 'user' ? 'ユーザー' : 'AI'}: ${m.text}`).join('\n');
+  const prompt = `以下の会話の主題（相談テーマ）を、日本語で「20文字以内の簡潔なタイトル」として出力してください。
+※ファイル名に使用するため、記号（/ \\ : * ? " < > |）は含めず、タイトル文字列のみを1行で出力してください。
+
+会話ログ:
+${sampleLog}`;
+
+  try {
+    const res = await callGeminiAPI([{ role: 'user', parts: [{ text: prompt }] }], null, false, 0.2);
+    let title = res.text.trim().replace(/[\r\n"'/\\:*?<>|]/g, '').slice(0, 24);
+    return title || '思考セッション';
+  } catch (e) {
+    console.warn('Title generation fallback:', e);
+    const firstUserMsg = state.chatHistory.find(m => m.role === 'user');
+    if (firstUserMsg && firstUserMsg.text) {
+      return firstUserMsg.text.slice(0, 18).replace(/[\r\n"'/\\:*?<>|]/g, '').trim() || '思考セッション';
+    }
+    return '思考セッション';
+  }
+}
+
+// 日時フォーマット生成（YYYYMMDD_HHmm）
+function getFormattedDateTimeForFileName() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const hours = String(now.getHours()).padStart(2, '0');
+  const mins = String(now.getMinutes()).padStart(2, '0');
+  return `${year}${month}${day}_${hours}${mins}`;
+}
+
+// プロジェクト一括保存（タイトル自動要約・時系列ファイル命名・スマホ共有連携）
+async function downloadAllSessionAsMarkdown() {
+  setUnifiedStatus('busy', '相談タイトルを自動要約中...', 'fa-wand-magic-sparkles fa-spin');
+  setBusyLock(true);
+
+  try {
+    const autoTitle = await generateSessionTitleFromChat();
+    const userTitle = prompt('保存する相談テーマ（ファイル名）を確認・編集してください:', autoTitle);
+    if (userTitle === null) {
+      setUnifiedStatus('ready', '保存をキャンセルしました', 'fa-circle-check', 2);
+      return;
+    }
+
+    const cleanTitle = (userTitle.trim() || autoTitle).replace(/[\r\n"'/\\:*?<>|]/g, '_');
+    const timePrefix = getFormattedDateTimeForFileName();
+    const fileName = `${timePrefix}_${cleanTitle}.md`;
+
+    const nowIso = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    let bundleMarkdown = `# 相談セッション: ${cleanTitle} (${nowIso})\n\n`;
+    bundleMarkdown += `## 思考キャンバス（論点・結論ボード）\n\n`;
+    bundleMarkdown += `${state.canvasMarkdown}\n\n`;
+    bundleMarkdown += `---\n\n`;
+    bundleMarkdown += `## 壁打ちチャット全履歴\n\n`;
+
+    if (state.chatHistory.length === 0) {
+      bundleMarkdown += `_（チャット履歴はありません）_\n`;
+    } else {
+      state.chatHistory.forEach((msg, idx) => {
+        const sender = msg.role === 'user' ? 'あなた' : 'Gemini';
+        bundleMarkdown += `### #${idx + 1} ${sender}\n\n${msg.text}\n\n`;
+      });
+    }
+
+    const blob = new Blob([bundleMarkdown], { type: 'text/markdown;charset=utf-8' });
+    const file = new File([blob], fileName, { type: 'text/markdown' });
+
+    // スマホ（Android等）のOS標準共有メニュー（Googleドライブ直行）連携
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: cleanTitle,
+          text: `Dual Hub 思考セッション: ${cleanTitle}`
+        });
+        setUnifiedStatus('ready', 'Googleドライブ等へ共有しました', 'fa-cloud-arrow-up', 4);
+        return;
+      } catch (shareErr) {
+        if (shareErr.name === 'AbortError') {
+          setUnifiedStatus('ready', '共有をキャンセルしました', 'fa-circle-check', 2);
+          return;
+        }
+        console.warn('Web Share failed, fallback to download:', shareErr);
+      }
+    }
+
+    // PCまたはWeb Share非対応環境：通常ダウンロード
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    URL.revokeObjectURL(a);
+    setUnifiedStatus('ready', `保存完了: ${fileName}`, 'fa-circle-down', 4);
+
+  } catch (err) {
+    console.error('Session export error:', err);
+    setUnifiedStatus('danger', `保存エラー: ${err.message}`, 'fa-triangle-exclamation', 4);
+  } finally {
+    setBusyLock(false);
+  }
 }
 
 // 一括保存Markdownファイルの読み戻し・完全復元パーサー
@@ -836,14 +900,13 @@ async function restoreSessionFromMarkdown(content) {
   state.canvasMarkdown = restoredCanvasMarkdown || DEFAULT_CANVAS_TEMPLATE;
   state.chatHistory = restoredChatHistory;
 
-  DOM.canvasEditor.value = state.canvasMarkdown;
   localStorage.setItem(STORAGE_KEY_CANVAS, state.canvasMarkdown);
   localStorage.setItem(STORAGE_KEY_CHAT, JSON.stringify(state.chatHistory));
 
-  await renderCanvas();
+  await renderCanvas(true);
   await renderChatHistory();
 
-  setUnifiedStatus('ready', `プロジェクト復元完了（会話: ${restoredChatHistory.length}件）`, 'fa-circle-check', 4);
+  setUnifiedStatus('ready', `相談を復元しました（会話: ${restoredChatHistory.length}件）`, 'fa-circle-check', 4);
 }
 
 // キャンバステキスト引用
@@ -900,7 +963,6 @@ function compressImageFile(file, maxDimension = 1200, quality = 0.8) {
         let width = img.width;
         let height = img.height;
 
-        // 長辺が maxDimension を超える場合のみ縮小（アスペクト比を完全維持）
         if (width > maxDimension || height > maxDimension) {
           if (width > height) {
             height = Math.round((height * maxDimension) / width);
@@ -1000,7 +1062,6 @@ function initSpeechRecognition() {
           interim += event.results[i][0].transcript;
         }
       }
-      // 確定テキストをベースに、解析中の末尾テキストも漏れなく追従
       state.voiceRecordedTranscript = (finals + (interim ? ' ' + interim : '')).trim();
       DOM.voiceStatusText.textContent = state.voiceRecordedTranscript || '音声を聞き取り中...';
     };
@@ -1014,12 +1075,10 @@ function initSpeechRecognition() {
     };
 
     state.recognitionInstance.onend = () => {
-      // 停止要求がある場合は待機Promiseを解決し、フラッシュを完了させる
       if (state.voiceStopResolver) {
         state.voiceStopResolver();
         state.voiceStopResolver = null;
       } else if (state.isRecordingVoice && !state.isStoppingVoice) {
-        // 想定外の切断時は自動再開
         try {
           state.recognitionInstance.start();
         } catch (e) {}
@@ -1058,7 +1117,6 @@ async function stopVoiceRecording(shouldProcess = true) {
   DOM.btnVoiceInput.classList.remove('recording');
   DOM.voiceStatusText.textContent = '発話の最後を確定・フラッシュ中...';
 
-  // ブラウザ側の認識キュー（最後の音声パケット）が完全に完了・確定するまでPromiseで同期待機
   await new Promise((resolve) => {
     state.voiceStopResolver = resolve;
     try {
@@ -1066,7 +1124,6 @@ async function stopVoiceRecording(shouldProcess = true) {
     } catch (e) {
       resolve();
     }
-    // 万が一ブラウザ側がonendを返さない場合の安全タイムアウト（1.5秒）
     setTimeout(resolve, 1500);
   });
 
@@ -1125,8 +1182,8 @@ async function renderChatHistory() {
     DOM.chatMessages.innerHTML = `
       <div class="system-intro-card">
         <div class="intro-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
-        <h3>自由な発想で壁打ちを始めましょう</h3>
-        <p>アイディアの相談や論理の深掘りを普段通り投げかけてください。「思考」からひらめき・標準・厳密を切り替えられます。最新の外部情報が必要な時は「最新Web検索」をONにします。キャンバス側が論点整理とビジュアル図解を自動で行います。</p>
+        <h3>知的な壁打ちを始めましょう</h3>
+        <p>アイディアの相談や論理の深掘りを普段通り投げかけてください。「思考」からひらめき・標準・厳密を切り替えられます。最新情報が必要な時は「最新Web検索」をONにします。左のキャンバスが論点整理と意思決定ロードマップを完全自動で見える化します。</p>
       </div>`;
     return;
   }
@@ -1167,7 +1224,6 @@ async function appendMessageToDOM(role, text, image = null, scroll = true, msgIn
 
   const textDiv = document.createElement('div');
   if (role === 'model' && typeof marked !== 'undefined') {
-    // 根本改修：チャット側のAI回答にも共通の markdown-body クラスを確実に付与
     textDiv.className = 'markdown-body chat-markdown-content';
     const cleanContent = text.replace(/\[SUGGEST_SEARCH:?.*?\]/gi, '').trim();
     textDiv.innerHTML = marked.parse(cleanContent || text);
@@ -1297,7 +1353,7 @@ const CHAT_SYSTEM_INSTRUCTION = `あなたはユーザーの最高の壁打ち�
 型にはまった定型要約は不要です。質問・相談に対して、常に直接的かつ具体的に回答文章・考察・深掘り・最新の知見を展開してください。
 ※図解（Mermaid）の作成に気を取られる必要はありません。ユーザーの言葉の本質を捉え、知的なディスカッションに没頭してください（直感的な説明のために自発的に図を交えることは歓迎します）。`;
 
-// キャンバス専用プロンプト（ユーザー主権型：勝手な決定の厳格禁止 ＆ 判断手順ナビゲーション）
+// キャンバス専用プロンプト（完全自動ダッシュボード：勝手な決定の厳格禁止 ＆ 判断手順ナビゲーション）
 const CANVAS_LOGIC_SYSTEM_INSTRUCTION = `あなたはユーザーの「思考の見える化・判断ナビゲーション盤」を作成する専門エンジニアです。
 キャンバスは【結論を急ぐ場】ではなく、【何をどういう順番で決めるべきか（手順・ロードマップ）】と【各ステップでの判断材料（比較検討）】を美しく整理してユーザーに提示するダッシュボードです。
 
@@ -1322,7 +1378,7 @@ const CANVAS_LOGIC_SYSTEM_INSTRUCTION = `あなたはユーザーの「思考の
 
 ※無駄な挨拶や解説は出力せず、Markdown本文のみを出力してください。`;
 
-// 出力テキストが途中で切れているか（不完全終了か）を厳格判定するロジック
+// 出力テキストの途切れ判定ロジック
 function isResponseTruncated(text, finishReason) {
   if (finishReason === 'MAX_TOKENS') return true;
   if (!text || typeof text !== 'string') return false;
@@ -1330,33 +1386,27 @@ function isResponseTruncated(text, finishReason) {
   const trimmed = text.trim();
   if (trimmed.length < 50) return false;
 
-  // 1. コードブロックが奇数個（閉じていない）
   const codeBlockMatches = trimmed.match(/```/g);
   if (codeBlockMatches && codeBlockMatches.length % 2 !== 0) return true;
 
-  // 2. 表の途中（パイプ | で終わっている、またはハイフン罫線の途中で切れている）
   if (/\|[ \t]*$/.test(trimmed) && !trimmed.endsWith('|\n') && !trimmed.endsWith('|')) return true;
 
-  // 3. 通常文章の文末チェック（句点、感嘆符、疑問符、閉じ括弧、引用符、改行で終わっていない）
   const validEndings = ['。', '！', '？', '.', '!', '?', '」', '』', ')', '）', '}', ']', '```', '\n'];
   const lastChar = trimmed.slice(-1);
 
   if (!validEndings.includes(lastChar)) {
-    // 助詞や接続助詞で終わっている場合は明白な途切れ
     if (/[はがをにへとでのてもばたらりし]$/.test(trimmed)) return true;
-    // 箇条書き記号の直後で切れている場合
     if (/[-*+]\s*$/.test(trimmed)) return true;
   }
 
   return false;
 }
 
-// 途切れたテキストの重複部分を自然に統合するマージヘルパー
+// 途切れたテキストの重複マージヘルパー
 function mergeTruncatedOutputs(originalText, nextChunk) {
   if (!originalText) return nextChunk;
   if (!nextChunk) return originalText;
 
-  // 重複箇所のオーバーラップ検出（最大50文字程度）
   const maxOverlap = Math.min(originalText.length, nextChunk.length, 60);
   for (let len = maxOverlap; len >= 6; len--) {
     const endSub = originalText.slice(-len);
@@ -1369,7 +1419,7 @@ function mergeTruncatedOutputs(originalText, nextChunk) {
   return originalText + nextChunk;
 }
 
-// 単発 Gemini API 呼び出し（冗長化・タイムアウト制御内蔵）
+// 単発 Gemini API 呼び出し
 async function executeGeminiRequest(contents, systemInstructionText, useSearch, temperatureValue) {
   const models = [PRIMARY_MODEL, FALLBACK_MODEL];
   let lastError = null;
@@ -1456,7 +1506,7 @@ async function executeGeminiRequest(contents, systemInstructionText, useSearch, 
 
 // 完全性保証型 Gemini API 呼び出し（Auto-Continue自動継続エンジン統合コア）
 async function callGeminiAPI(contents, systemInstructionText = null, useSearch = false, temperatureValue = 0.7) {
-  const MAX_AUTO_CONTINUE = 2; // 初回＋最大2回継続＝最大3回結合
+  const MAX_AUTO_CONTINUE = 2;
   let iteration = 0;
   let fullAccumulatedText = '';
   let finalFinishReason = null;
@@ -1480,7 +1530,6 @@ async function callGeminiAPI(contents, systemInstructionText = null, useSearch =
       fullAccumulatedText = mergeTruncatedOutputs(fullAccumulatedText, res.text);
     }
 
-    // 途切れ判定（途切れていなければそのまま完全回答として返却）
     const isTruncated = isResponseTruncated(fullAccumulatedText, finalFinishReason);
     if (!isTruncated) {
       break;
@@ -1492,7 +1541,6 @@ async function callGeminiAPI(contents, systemInstructionText = null, useSearch =
       break;
     }
 
-    // 続きを取得するための継続用プロンプト文脈を構築
     currentContents = [
       ...contents,
       { role: 'model', parts: [{ text: fullAccumulatedText }] },
@@ -1541,7 +1589,7 @@ function extractVisualArtifactsFromChat(chatHistory) {
   return { mermaid: latestMermaid, tables: collectedTables };
 }
 
-// 思考キャンバス 統合更新パイプライン
+// 思考キャンバス 統合更新パイプライン（完全自動ダッシュボード・シマー光彩付き）
 async function updateCanvasFromAI(isManual = false) {
   if (state.chatHistory.length === 0) {
     if (isManual) {
@@ -1645,17 +1693,15 @@ async function updateCanvasFromAI(isManual = false) {
     }
 
     state.canvasMarkdown = finalCanvasMarkdown.trim();
-    DOM.canvasEditor.value = state.canvasMarkdown;
     localStorage.setItem(STORAGE_KEY_CANVAS, state.canvasMarkdown);
-    await renderCanvas();
+    await renderCanvas(true);
 
     setUnifiedStatus('ready', '思考キャンバスを最新に同期しました', 'fa-circle-check', 4);
   } catch (err) {
     console.error('Canvas sync failed, executing rollback:', err);
     state.canvasMarkdown = state.canvasBackupSnapshot;
-    DOM.canvasEditor.value = state.canvasMarkdown;
     localStorage.setItem(STORAGE_KEY_CANVAS, state.canvasMarkdown);
-    await renderCanvas();
+    await renderCanvas(false);
 
     setUnifiedStatus('danger', `キャンバス復旧: 直前の状態にロールバックしました`, 'fa-triangle-exclamation', 5);
   } finally {
