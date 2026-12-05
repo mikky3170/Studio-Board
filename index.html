@@ -1,420 +1,302 @@
-<!-- [稼働Ver 作業版 Rev.19] スマホUI完全最適化：1行目ステータス広域表示＆ツール極小アイコン化・右詰め、2行目正式タブ名称（思考キャンバス/壁打ちチャット）、3行目見出し重複根絶＆ツールバー全開放、PC表示完全不可侵 -->
+<!-- [稼働Ver 作業版 Rev.20] v1.1.0：ラグジュアリーUI刷新（3大テーマ）、極小ジュエルバージョンバッジ配置、キャンバス直接編集UI撤廃による自動ダッシュボード一本化 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Dual Canvas & Chat</title>
-  <link rel="stylesheet" href="style.css">
-  <!-- フォント・アイコン -->
+  <title>Dual Canvas & Chat v1.1.0</title>
+  
+  <!-- FontAwesome & Google Fonts -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- Markdown レンダラー & Mermaid.js 図解レンダラー -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  
+  <!-- Marked & Mermaid -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  
+  <link rel="stylesheet" href="style.css">
 </head>
-<body class="theme-dark font-size-md">
-  <div class="app-container">
-    <!-- ヘッダーバー（PC：中央固定タイトル＆右端ツール / スマホ：ステータス広域表示＆右詰め極小アイコンツール） -->
-    <header class="app-header">
-      <div class="header-left"></div>
+<body class="theme-imperial font-size-md">
 
-      <!-- 中央（PC）：タイトル完全中央固定 ＆ ステータスドック -->
-      <div class="header-center">
-        <div class="title-fixed-group">
-          <div class="brand-logo-glow">
-            <i class="fa-solid fa-shapes"></i>
-          </div>
-          <h1 class="header-title">Dual Canvas & Chat</h1>
-          <span class="version-badge">v1.0.9</span>
-        </div>
-        <!-- 統合ステータスドック（スマホ時は画面左〜中央を広く活用） -->
-        <div id="unified-status-box" class="unified-status-box status-ready" title="システム状態">
-          <span id="status-pulse-dot" class="status-pulse-dot"></span>
-          <i id="status-icon" class="fa-solid fa-circle-check"></i>
-          <span id="status-text" class="status-text">準備完了</span>
-        </div>
-      </div>
-
-      <!-- 右側：完全右詰め極小アイコンツール（保存 → 復元 → 文字サイズ → テーマ → ガイド → 設定） -->
-      <div class="header-right">
-        <!-- プロジェクト一括保存 -->
-        <button id="btn-download-all" class="btn btn-sm btn-bundle-export" title="キャンバスとチャット全履歴をまとめて1つのMarkdownファイルに保存">
-          <i class="fa-solid fa-box-archive"></i> <span class="btn-text">一括保存</span>
-        </button>
-        <!-- プロジェクト復元（読込） -->
-        <button id="btn-restore-session" class="btn btn-sm btn-secondary" title="過去に一括保存した.mdファイルを読み込み、キャンバスとチャットを完全復元">
-          <i class="fa-solid fa-folder-open"></i> <span class="btn-text">復元</span>
-        </button>
-        <input type="file" id="file-restore-input" accept=".md,text/markdown" style="display: none;">
-
-        <!-- 文字サイズセレクタ（スマホ時は極小アイコン型プルダウン、PC時はテキスト付） -->
-        <div class="header-select-box icon-select-box" title="文字サイズ変更（UIを崩さずテキストのみを拡大縮小）">
-          <i class="fa-solid fa-font header-select-icon"></i>
-          <select id="select-font-size" class="header-native-select">
-            <option value="sm">文字: 小</option>
-            <option value="md" selected>文字: 標準</option>
-            <option value="lg">文字: 大</option>
-            <option value="xl">文字: 特大</option>
-          </select>
-        </div>
-
-        <!-- テーマ切り替えセレクタ（スマホ時は極小アイコン型プルダウン、PC時はテキスト付） -->
-        <div class="header-select-box icon-select-box" title="画面テーマ切り替え">
-          <i class="fa-solid fa-palette header-select-icon"></i>
-          <select id="select-theme" class="header-native-select">
-            <option value="dark">ダーク</option>
-            <option value="light">ライト</option>
-            <option value="pop">ポップ</option>
-          </select>
-        </div>
-
-        <!-- 操作ガイドモーダルボタン -->
-        <button id="btn-open-guide" class="btn btn-secondary btn-guide" title="システム総合操作ガイドを開く">
-          <i class="fa-solid fa-book-open"></i> <span class="btn-text">ガイド</span>
-        </button>
-
-        <!-- API設定ボタン -->
-        <button id="btn-open-settings" class="btn btn-secondary" title="APIキー設定">
-          <i class="fa-solid fa-gear"></i> <span class="btn-text">設定</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- スマホ専用：画面切り替えタブバー（正式名称を大きく配置・PC表示時は完全に非表示） -->
-    <nav class="mobile-tab-bar" aria-label="モバイル画面切り替え">
-      <button type="button" id="tab-btn-canvas" class="mobile-tab-btn" data-panel="canvas">
-        <i class="fa-solid fa-compass-drafting"></i> 思考キャンバス
-      </button>
-      <button type="button" id="tab-btn-chat" class="mobile-tab-btn active" data-panel="chat">
-        <i class="fa-solid fa-comments"></i> 壁打ちチャット
-      </button>
-    </nav>
-
-    <!-- メインコンテンツ（左右2カラム / スマホ時は1画面タブ切り替え） -->
-    <main class="main-layout">
-      <!-- 左画面：思考キャンバス -->
-      <section class="panel canvas-panel" id="panel-canvas">
-        <div class="panel-header">
-          <div class="panel-title">
-            <div class="panel-icon-badge canvas-badge">
-              <i class="fa-solid fa-compass-drafting"></i>
-            </div>
-            <h2>思考キャンバス（論点・結論ボード）</h2>
-          </div>
-          <!-- ツールバードック（スマホ時は右詰めで全ボタンを広々配置） -->
-          <div class="panel-controls">
-            <div class="toggle-control" title="チャット発言時に裏側でキャンバスを自動更新（手動更新推奨）">
-              <span class="toggle-label"><i class="fa-solid fa-bolt"></i> 自動同期</span>
-              <label class="switch">
-                <input type="checkbox" id="toggle-canvas-auto">
-                <span class="slider round"></span>
-              </label>
-            </div>
-            <!-- 今すぐ更新ボタン（最重要アクション：発光アクセント） -->
-            <button id="btn-update-canvas" class="btn btn-sm btn-update-action" title="右のチャット全体の文脈と最新の図解をキャンバスに美しく再整理">
-              <i class="fa-solid fa-arrows-rotate"></i> 更新
-            </button>
-            <!-- 編集/プレビュー切り替え -->
-            <button id="btn-toggle-canvas-edit" class="btn btn-sm btn-outline" title="手動直接編集に切り替え（不要箇所の削除や微調整）">
-              <i class="fa-solid fa-pen-to-square"></i> 編集
-            </button>
-            <!-- Markdownコピー -->
-            <button id="btn-copy-canvas" class="btn btn-sm btn-icon" title="キャンバスのMarkdownをコピー">
-              <i class="fa-regular fa-copy"></i>
-            </button>
-            <!-- 単体保存 -->
-            <button id="btn-download-canvas" class="btn btn-sm btn-icon" title="キャンバスのみを.mdファイルとして保存">
-              <i class="fa-solid fa-download"></i>
-            </button>
-            <!-- キャンバスクリア -->
-            <button id="btn-clear-canvas" class="btn btn-sm btn-icon btn-danger-subtle" title="キャンバスのみを初期状態にリセット（チャット履歴は安全に保持）">
-              <i class="fa-solid fa-file-circle-plus"></i>
-            </button>
-          </div>
-        </div>
-
-        <div class="panel-body canvas-body">
-          <div id="canvas-preview" class="markdown-body"></div>
-          <textarea id="canvas-editor" class="canvas-editor" style="display: none;" placeholder="ここにMarkdownを直接書き込んで清書することもできます..."></textarea>
-          <div id="canvas-loading-overlay" class="loading-overlay" style="display: none;">
-            <div class="spinner"></div>
-            <span id="canvas-loading-text">チャットの論点と最新の図解を構造化中...</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- 右画面：壁打ちチャット -->
-      <section class="panel chat-panel active-panel" id="panel-chat">
-        <div class="panel-header">
-          <div class="panel-title">
-            <div class="panel-icon-badge chat-badge">
-              <i class="fa-solid fa-comments"></i>
-            </div>
-            <h2>壁打ちチャット</h2>
-          </div>
-          <!-- ツールバードック（スマホ時は見出し重複を排して右詰めで余裕配置） -->
-          <div class="panel-controls">
-            <!-- 3段階思考スタンスセレクタ（ひらめき / 標準 / 厳密） -->
-            <div class="thinking-mode-box" title="AIの回答スタンス（温度パラメータ）を切り替えます">
-              <span class="thinking-mode-label"><i class="fa-solid fa-sliders"></i> 思考:</span>
-              <select id="select-thinking-mode" class="thinking-mode-select">
-                <option value="creative">🚀 ひらめき</option>
-                <option value="balanced" selected>⚖️ 標準</option>
-                <option value="precise">🎯 厳密</option>
-              </select>
-            </div>
-            <!-- Google最新Web検索 トグル -->
-            <div class="toggle-control search-mode-toggle" title="Google検索を活用して世の中の最新情報や具体例を交えて回答">
-              <span class="toggle-label"><i class="fa-solid fa-globe"></i> 最新Web検索</span>
-              <label class="switch switch-search">
-                <input type="checkbox" id="toggle-search-grounding">
-                <span class="slider round"></span>
-              </label>
-            </div>
-            <!-- 会話クリアボタン -->
-            <button id="btn-clear-chat" class="btn btn-sm btn-ghost" title="会話履歴のみをクリア（思考キャンバスは保持）">
-              <i class="fa-regular fa-trash-can"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- チャットタイムライン -->
-        <div id="chat-messages" class="chat-messages">
-          <div class="system-intro-card">
-            <div class="intro-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
-            <h3>自由な発想で壁打ちを始めましょう</h3>
-            <p>アイディアの相談や論理の深掘りを普段通り投げかけてください。「思考」からひらめき・標準・厳密を切り替えられます。最新の外部情報が必要な時は「最新Web検索」をONにします。比較表や構成図が欲しい時は、入力欄の上のボタンを押してチャットで具体化させた後、左上の「更新」を押すとキャンバスに反映されます。</p>
-          </div>
-        </div>
-
-        <!-- 音声認識・入力インジケーター -->
-        <div id="voice-indicator" class="voice-indicator" style="display: none;">
-          <div class="waveform">
-            <span class="bar"></span>
-            <span class="bar"></span>
-            <span class="bar"></span>
-            <span class="bar"></span>
-            <span class="bar"></span>
-          </div>
-          <span id="voice-status-text" class="voice-status-text">音声を聞き取り中...</span>
-        </div>
-
-        <!-- チャット入力エリア -->
-        <div class="chat-input-area">
-          <!-- クイック指示エリア -->
-          <div class="quick-chips-wrapper">
-            <span class="quick-chips-guide"><i class="fa-solid fa-wand-magic-sparkles"></i> チャットで具体化:</span>
-            <div class="quick-chips-row">
-              <!-- 最新製品・機種比較（安全下限ガード付き動的年月対応） -->
-              <button type="button" class="quick-chip chip-highlight" data-action="latest-compare" title="現行最新モデル基準の比較表をチャットに出力（検索自動ON）">
-                <i class="fa-solid fa-globe"></i> 最新製品・機種比較
-              </button>
-              <button type="button" class="quick-chip" data-action="compare" title="類似品や選択肢の一般的な比較表をチャットに出力">
-                <i class="fa-solid fa-table-columns"></i> 比較表で整理
-              </button>
-              <button type="button" class="quick-chip" data-action="architecture" title="システム構成や連携フローをMermaid図でチャットに出力">
-                <i class="fa-solid fa-network-wired"></i> システム構成図化
-              </button>
-              <button type="button" class="quick-chip" data-action="mindmap" title="アイディアの全体像をマインドマップ図でチャットに出力">
-                <i class="fa-solid fa-diagram-project"></i> マインドマップ化
-              </button>
-              <button type="button" class="quick-chip" data-action="slide" title="スライド構成案をチャットに出力">
-                <i class="fa-solid fa-file-powerpoint"></i> スライド構成案
-              </button>
-            </div>
-          </div>
-
-          <!-- 入力ボックス・コンテナ（画像プレビューを手元・直上に一体配置） -->
-          <div id="input-box-container" class="input-box-container">
-            <!-- 添付画像プレビュー（入力欄の直上にスマート表示） -->
-            <div id="attachment-preview-container" class="attachment-preview-container" style="display: none;">
-              <div class="attachment-chip">
-                <img id="attachment-preview-img" src="" alt="添付画像">
-                <span id="attachment-name" class="attachment-name"></span>
-                <button id="btn-remove-attachment" class="btn-remove" title="添付を解除"><i class="fa-solid fa-xmark"></i></button>
-              </div>
-            </div>
-
-            <!-- 入力フォーム列 -->
-            <div class="input-form-row">
-              <div class="input-controls-row">
-                <!-- ファイル添付クリップ -->
-                <label for="file-input" id="label-file-input" class="btn-input-tool" title="画像を添付（Ctrl+V貼り付けやドラッグ＆ドロップも可）">
-                  <i class="fa-solid fa-paperclip"></i>
-                  <input type="file" id="file-input" accept="image/png, image/jpeg, image/webp" style="display: none;">
-                </label>
-                <!-- 音声入力ボタン -->
-                <button id="btn-voice-input" class="btn-input-tool btn-mic" title="音声入力（話終わりにフィラー除去・整形）">
-                  <i class="fa-solid fa-microphone"></i>
-                </button>
-              </div>
-              <textarea id="chat-input" class="chat-input" rows="2" placeholder="質問や相談を入力... (Shift+Enterで改行、Enterで送信 / 画像ドラッグ＆ドロップ対応)"></textarea>
-              <button id="btn-send-message" class="btn btn-primary btn-send" title="送信">
-                <i class="fa-solid fa-paper-plane"></i>
-              </button>
-            </div>
-          </div>
-        </div>
-      </section>
-    </main>
-
-    <!-- キャンバスからの引用クイックポップアップ -->
-    <div id="canvas-quote-popup" class="quote-popup" style="display: none;">
-      <button id="btn-quote-to-chat" class="btn btn-sm btn-primary">
-        <i class="fa-solid fa-comment-dots"></i> チャットで深掘り
-      </button>
-    </div>
-
-    <!-- Mermaid図解 拡大モーダル（ライトボックス表示） -->
-    <div id="diagram-zoom-modal" class="modal-overlay" style="display: none;">
-      <div class="diagram-zoom-card">
-        <div class="diagram-zoom-header">
-          <span><i class="fa-solid fa-magnifying-glass-plus"></i> ビジュアル図解 拡大表示</span>
-          <button id="btn-close-zoom" class="btn-modal-close" title="閉じる (Esc)"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div id="diagram-zoom-body" class="diagram-zoom-body"></div>
+  <!-- アプリケーション統合ヘッダー -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="brand-logo">
+        <i class="fa-solid fa-brain-circuit brand-icon"></i>
+        <span class="brand-title">Dual Hub</span>
+        <span class="version-badge" id="app-version-badge" title="システム正常稼働中 (最新版)">v1.1.0</span>
       </div>
     </div>
 
-    <!-- 操作ガイドモーダル -->
-    <div id="guide-modal" class="modal-overlay" style="display: none;">
-      <div class="modal-card guide-modal-card">
-        <div class="modal-header">
-          <div class="guide-modal-title">
-            <i class="fa-solid fa-book-open-reader text-gradient"></i>
-            <h3>Dual Canvas & Chat 総合操作ガイド</h3>
-          </div>
-          <button id="btn-close-guide" class="btn-modal-close"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div class="modal-body guide-modal-body">
-          <div class="guide-section">
-            <h4><i class="fa-solid fa-bullseye"></i> 1. 思考キャンバスの目的</h4>
-            <p><strong>「右のチャットで思考を発散し、左のキャンバスに結論を集約する」</strong>ためのデュアルハブです。</p>
-            <p class="guide-subtext">チャットは長く議論すると要点や決定事項が流れて見失われます。キャンバスは、議論全体から「目的」「決定事項」「最新の図解や比較表」「残課題」だけを1枚の洗練されたボードに整理し続けるために存在します。</p>
-          </div>
-
-          <div class="guide-section">
-            <h4><i class="fa-solid fa-stairs"></i> 2. キャンバスの標準操作手順（4ステップ）</h4>
-            <div class="guide-step-card">
-              <div class="step-num">Step 1</div>
-              <div class="step-desc">
-                <strong>壁打ち・思考の発散（右画面）</strong>
-                <span>質問や相談を普段通り入力。アイディア発散時は「🚀ひらめき」、事実重視時は「🎯厳密」に切り替えます。最新の市場情報が必要なら「最新Web検索」をONにします。</span>
-              </div>
-            </div>
-            <div class="guide-step-card">
-              <div class="step-num">Step 2</div>
-              <div class="step-desc">
-                <strong>図解・比較表の具体化（右画面）</strong>
-                <span>入力欄の上の「最新製品・機種比較」や「マインドマップ」を押してチャットで図を出力。修正があれば対話で直します。</span>
-              </div>
-            </div>
-            <div class="guide-step-card">
-              <div class="step-num">Step 3</div>
-              <div class="step-desc">
-                <strong>キャンバスへ構造化・集約（左画面上部）</strong>
-                <span>話が一段落したら左上の<strong>「更新」</strong>を押します。チャットの<strong>最新フィックス図解</strong>とともに左側へ反映されます。</span>
-              </div>
-            </div>
-            <div class="guide-step-card">
-              <div class="step-num">Step 4</div>
-              <div class="step-desc">
-                <strong>清書 ＆ プロジェクト保存・復元</strong>
-                <span>微調整は「編集」ボタンで直接編集可能。作業終了時はヘッダーの「一括保存」で手元に保存し、次回は「復元」でいつでも完全再開できます。</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="guide-section">
-            <h4><i class="fa-solid fa-gamepad"></i> 3. 各ボタン・機能の役割</h4>
-            <table class="guide-table">
-              <thead>
-                <tr>
-                  <th style="width: 140px;">ボタン名</th>
-                  <th>役割と効果</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td><code>📦 一括保存</code></td>
-                  <td><strong>【最重要】</strong>「キャンバスの結論」＋「チャットの全履歴」を1つのMarkdownファイルにまとめてバックアップ保存します。</td>
-                </tr>
-                <tr>
-                  <td><code>📂 復元</code></td>
-                  <td>過去に保存した一括保存Markdownファイルを読み込み、<strong>キャンバスとチャット全履歴を時系列通り完全復元</strong>します。</td>
-                </tr>
-                <tr>
-                  <td><code>🔤 文字サイズ</code></td>
-                  <td>ヘッダーから「小 / 標準 / 大 / 特大」を選択し、<strong>操作バーやレイアウトを崩さずにテキストの大きさだけを快適に変更</strong>します。</td>
-                </tr>
-                <tr>
-                  <td><code>🔄 更新</code></td>
-                  <td>会話ログから論点・決定事項、およびチャット内の<strong>最新の完成版図解</strong>を抽出して左側キャンバスに構造化反映します。</td>
-                </tr>
-                <tr>
-                  <td><code>✏️ 編集</code></td>
-                  <td>キャンバスを直接テキスト編集モードに切り替えます。不要な箇所の削除や微調整をして「完了」を押すと即座に反映されます。</td>
-                </tr>
-                <tr>
-                  <td><code>🚀/⚖️/🎯 思考スタンス</code></td>
-                  <td>AIの回答性格を切り替えます（🚀ひらめき: 創造的仮説 / ⚖️標準: 普段の壁打ち / 🎯厳密: 事実・根拠重視）。</td>
-                </tr>
-                <tr>
-                  <td><code>🌐 最新製品・機種比較</code></td>
-                  <td>2026年11月以降の現行最新モデルを基準とし、旧世代と明確に区別した精緻な比較表を出力します（検索自動ON）。</td>
-                </tr>
-                <tr>
-                  <td><code>🔍 図解の拡大</code></td>
-                  <td>Mermaid図解の右上にある拡大ボタンを押すと、特大モーダルで文字をはっきり閲覧できます。</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button id="btn-ok-guide" class="btn btn-primary">理解しました</button>
-        </div>
+    <!-- 中央：統合ステータス管理ドック -->
+    <div class="header-center">
+      <div id="unified-status-box" class="unified-status-box status-ready">
+        <span class="status-pulse-dot" id="status-pulse-dot"></span>
+        <i class="fa-solid fa-circle-check" id="status-icon"></i>
+        <span class="status-text" id="status-text">準備完了</span>
       </div>
     </div>
 
-    <!-- APIキー・設定モーダル -->
-    <div id="settings-modal" class="modal-overlay" style="display: none;">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h3><i class="fa-solid fa-sliders text-gradient"></i> システム設定</h3>
-          <button id="btn-close-settings" class="btn-modal-close"><i class="fa-solid fa-xmark"></i></button>
+    <!-- 右側：各種操作・設定ドック -->
+    <div class="header-right">
+      <!-- 文字サイズ切り替え -->
+      <div class="header-control-group">
+        <label for="select-font-size" class="header-control-label" title="文字サイズ変更"><i class="fa-solid fa-font"></i></label>
+        <select id="select-font-size" class="header-select" aria-label="文字サイズ">
+          <option value="sm">小</option>
+          <option value="md" selected>中 (標準)</option>
+          <option value="lg">大</option>
+          <option value="xl">特大</option>
+        </select>
+      </div>
+
+      <!-- テーマ切り替え（3大ラグジュアリースタイル） -->
+      <div class="header-control-group">
+        <label for="select-theme" class="header-control-label" title="ラグジュアリーテーマ切替"><i class="fa-solid fa-palette"></i></label>
+        <select id="select-theme" class="header-select" aria-label="テーマ切替">
+          <option value="imperial" selected>👑 インペリアル・ゴールド</option>
+          <option value="aurora">🌌 サイバー・オーロラ</option>
+          <option value="titanium">⚡ チタニウム・プラチナ</option>
+        </select>
+      </div>
+
+      <button id="btn-open-guide" class="header-icon-btn" title="使い方ガイド"><i class="fa-solid fa-circle-question"></i></button>
+      <button id="btn-open-settings" class="header-icon-btn" title="APIキー・各種設定"><i class="fa-solid fa-gear"></i></button>
+      
+      <!-- セッション保存・復元（タイトル自動付与＆スマホ共有連携） -->
+      <div class="header-action-group">
+        <button id="btn-download-all" class="btn btn-sm btn-outline" title="タイトル自動付与でGoogleドライブ・端末へ保存">
+          <i class="fa-solid fa-cloud-arrow-down"></i> <span class="btn-text">一括保存</span>
+        </button>
+        <button id="btn-restore-session" class="btn btn-sm btn-outline" title="過去の相談ファイル（.md）を読み込んで完全復元">
+          <i class="fa-solid fa-cloud-arrow-up"></i> <span class="btn-text">読み込み</span>
+        </button>
+        <input type="file" id="file-restore-input" accept=".md,.markdown" style="display: none;">
+      </div>
+    </div>
+  </header>
+
+  <!-- スマホ・モバイル専用 ナビゲーションタブ（画面幅768px以下で自動表示） -->
+  <nav class="mobile-tab-bar" aria-label="モバイル画面切替">
+    <button id="tab-btn-canvas" class="mobile-tab-btn active">
+      <i class="fa-solid fa-compass-drafting"></i> 思考キャンバス
+    </button>
+    <button id="tab-btn-chat" class="mobile-tab-btn">
+      <i class="fa-solid fa-comments"></i> 壁打ちチャット
+    </button>
+  </nav>
+
+  <!-- メインワークスペース（左右2カラム分割・スマホ時は1画面切替） -->
+  <main class="main-workspace">
+
+    <!-- 左パネル：思考キャンバス（純粋な完全自動ダッシュボード） -->
+    <section id="panel-canvas" class="panel panel-left active-panel">
+      <div class="panel-header">
+        <div class="panel-title">
+          <i class="fa-solid fa-compass-drafting text-gradient"></i>
+          <span>思考キャンバス</span>
         </div>
-        <div class="modal-body">
-          <div class="form-group">
-            <label for="api-key-input">Gemini API Key <span class="required">*</span></label>
-            <div class="input-with-action">
-              <input type="password" id="api-key-input" placeholder="AIzaSy..." autocomplete="off">
-              <button id="btn-toggle-key-visibility" class="btn btn-icon"><i class="fa-regular fa-eye"></i></button>
-            </div>
-            <small class="form-hint">キーはお使いのブラウザ内（ローカルストレージ）にのみ安全に保存されます。</small>
-          </div>
-          <div class="form-group">
-            <label>使用モデル（固定）</label>
-            <div class="model-info-box">
-              <div class="model-row">
-                <span class="model-tag primary">主軸</span>
-                <code>gemini-3.5-flash-lite</code>
-              </div>
-              <div class="model-row">
-                <span class="model-tag fallback">自動フォールバック</span>
-                <code>gemini-flash-lite-latest</code>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button id="btn-cancel-settings" class="btn btn-secondary">キャンセル</button>
-          <button id="btn-save-settings" class="btn btn-primary">設定を保存</button>
+        <div class="panel-toolbar">
+          <label class="toggle-switch" title="チャット送信後に思考キャンバスを自動同期（手動更新推奨）">
+            <input type="checkbox" id="toggle-canvas-auto">
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">自動同期</span>
+          </label>
+          <button id="btn-update-canvas" class="btn btn-sm btn-primary" title="チャットの議論から最新のロードマップと比較表を整理">
+            <i class="fa-solid fa-arrows-rotate"></i> 更新
+          </button>
+          <button id="btn-copy-canvas" class="btn btn-sm btn-outline" title="キャンバスのMarkdownをコピー">
+            <i class="fa-solid fa-copy"></i>
+          </button>
+          <button id="btn-download-canvas" class="btn btn-sm btn-outline" title="キャンバスをMarkdownファイルとして保存">
+            <i class="fa-solid fa-download"></i>
+          </button>
+          <button id="btn-clear-canvas" class="btn btn-sm btn-ghost text-danger" title="キャンバスを初期状態にリセット">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
         </div>
       </div>
+
+      <!-- キャンバス表示エリア（Markdownプレビュー＋Mermaid描画） -->
+      <div class="panel-content canvas-content-wrapper">
+        <div id="canvas-preview" class="markdown-body canvas-preview"></div>
+
+        <!-- 読み込みオーバーレイインジケータ -->
+        <div id="canvas-loading-overlay" class="canvas-loading-overlay" style="display: none;">
+          <div class="loading-spinner"></div>
+          <span id="canvas-loading-text">思考のロードマップと比較表を整理中...</span>
+        </div>
+
+        <!-- 選択テキスト引用クイックポップアップ -->
+        <div id="canvas-quote-popup" class="canvas-quote-popup" style="display: none;">
+          <button id="btn-quote-to-chat" class="btn-quote">
+            <i class="fa-solid fa-quote-left"></i> チャットで深掘り
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右パネル：壁打ちチャット -->
+    <section id="panel-chat" class="panel panel-right">
+      <div class="panel-header">
+        <div class="panel-title">
+          <i class="fa-solid fa-comments text-gradient"></i>
+          <span>壁打ちチャット</span>
+        </div>
+        <div class="panel-toolbar">
+          <!-- 3段階思考スタンスセレクター -->
+          <div class="header-control-group thinking-mode-group">
+            <label for="select-thinking-mode" class="header-control-label" title="思考スタンス切替"><i class="fa-solid fa-sliders"></i></label>
+            <select id="select-thinking-mode" class="header-select thinking-select" aria-label="思考スタンス">
+              <option value="creative">🚀 ひらめき・発想</option>
+              <option value="balanced" selected>⚖️ 標準バランス</option>
+              <option value="precise">🎯 厳密・検証</option>
+            </select>
+          </div>
+
+          <!-- Google検索グラウンディングトグル -->
+          <label class="toggle-switch search-grounding-switch" title="Google最新Web検索（現在時点のファクト確認）">
+            <input type="checkbox" id="toggle-search-grounding">
+            <span class="toggle-slider"></span>
+            <span class="toggle-label"><i class="fa-brands fa-google"></i> 最新Web検索</span>
+          </label>
+
+          <button id="btn-clear-chat" class="btn btn-sm btn-ghost text-danger" title="チャット履歴を消去">
+            <i class="fa-solid fa-eraser"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- チャットメッセージ履歴表示エリア -->
+      <div id="chat-messages" class="panel-content chat-messages"></div>
+
+      <!-- 音声入力中ビジュアルインジケータ -->
+      <div id="voice-indicator" class="voice-indicator" style="display: none;">
+        <div class="voice-pulse-ring"></div>
+        <i class="fa-solid fa-microphone-lines voice-icon"></i>
+        <span id="voice-status-text">音声を聞き取り中...</span>
+      </div>
+
+      <!-- クイック指示チップス（議論を深掘りするワンタッププロンプト） -->
+      <div class="quick-chips-container">
+        <button class="quick-chip" data-action="latest-compare">
+          <i class="fa-solid fa-clock-rotate-left"></i> 時間軸・最新比較
+        </button>
+        <button class="quick-chip" data-action="compare">
+          <i class="fa-solid fa-table-columns"></i> 比較表の深掘り
+        </button>
+        <button class="quick-chip" data-action="architecture">
+          <i class="fa-solid fa-diagram-project"></i> 構成・依存関係
+        </button>
+        <button class="quick-chip" data-action="mindmap">
+          <i class="fa-solid fa-sitemap"></i> 論点ツリー整理
+        </button>
+        <button class="quick-chip" data-action="slide">
+          <i class="fa-solid fa-file-powerpoint"></i> スライド構成案
+        </button>
+      </div>
+
+      <!-- 添付ファイル（画像プレビューエリア） -->
+      <div id="attachment-preview-container" class="attachment-preview-container" style="display: none;">
+        <div class="attachment-preview-badge">
+          <img id="attachment-preview-img" src="" alt="添付プレビュー">
+          <span id="attachment-name"></span>
+          <button id="btn-remove-attachment" class="btn-remove-attachment" title="添付を解除"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      </div>
+
+      <!-- チャット入力フッター -->
+      <div class="chat-input-footer">
+        <div class="input-box-container" id="input-box-container">
+          <div class="input-tool-buttons">
+            <!-- 音声入力ボタン -->
+            <button id="btn-voice-input" class="tool-btn" title="音声入力（話しかける）">
+              <i class="fa-solid fa-microphone"></i>
+            </button>
+            <!-- 画像添付ボタン -->
+            <label for="file-input" class="tool-btn" id="label-file-input" title="画像を添付（D&D・ペースト対応）">
+              <i class="fa-solid fa-paperclip"></i>
+            </label>
+            <input type="file" id="file-input" accept="image/*" style="display: none;">
+          </div>
+          <textarea id="chat-input" class="chat-input-textarea" placeholder="アイディア、相談、疑問を自由に入力（Enterで送信 / Shift+Enterで改行）..." rows="1"></textarea>
+          <button id="btn-send-message" class="btn btn-send" title="送信 (Enter)">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 操作ガイドモーダル -->
+  <div id="guide-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-dialog guide-modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fa-solid fa-book-open text-gradient"></i> Dual Hub 操作ガイド</div>
+        <button id="btn-close-guide" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body markdown-body">
+        <h4>■ Dual Hub v1.1.0 のコンセプト</h4>
+        <p>右側の「壁打ちチャット」で自由にディスカッションし、左側の「思考キャンバス」が論点整理と意思決定ロードマップを完全自動で見える化する知的生産スタジオです。</p>
+        
+        <h4>■ 3大ラグジュアリースタイル</h4>
+        <ul>
+          <li><strong>👑 インペリアル・ゴールド</strong>: 漆黒（オブシディアン）とシャンパンゴールドの最高峰ラグジュアリー。</li>
+          <li><strong>🌌 サイバー・オーロラ</strong>: 深宇宙ネイビーとネオンパープル・シアンの知的コックピット。</li>
+          <li><strong>⚡ チタニウム・プラチナ</strong>: スモーキーグレーと洗練のプラチナシルバーの上品ミニマル。</li>
+        </ul>
+
+        <h4>■ 3段階の思考スタンス</h4>
+        <ul>
+          <li><strong>🚀 ひらめき・発想</strong>: 常識にとらわれない大胆でクリエイティブな仮説・比喩・アイディアを展開します。</li>
+          <li><strong>⚖️ 標準バランス</strong>: 柔軟性と論理的整合性のバランスを保ち、知的で建設的な壁打ちを行います。</li>
+          <li><strong>🎯 厳密・検証</strong>: 推測を排し客観的事実とGoogle検索の一次情報に基づき論理を厳格に精査します。</li>
+        </ul>
+
+        <h4>■ Googleドライブ・端末へのセッション保存（自動タイトル付与）</h4>
+        <p>「一括保存」を押すと、AIが会話内容から20文字程度の要約タイトルを自動生成し、日時を付与して保存します。AndroidスマホではGoogleドライブ保存メニューが立ち上がり、PCとスマホの双方で過去の相談が美しくストックされます。</p>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-ok-guide" class="btn btn-primary">閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APIキー・システム設定モーダル -->
+  <div id="settings-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fa-solid fa-sliders text-gradient"></i> システム設定</div>
+        <button id="btn-close-settings" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="api-key-input" class="form-label">Gemini APIキー</label>
+          <div class="input-with-button">
+            <input type="password" id="api-key-input" class="form-input" placeholder="AIzaSy...">
+            <button id="btn-toggle-key-visibility" class="btn-sub-action" title="キーの表示/非表示"><i class="fa-regular fa-eye"></i></button>
+          </div>
+          <p class="form-hint">※APIキーはお使いのブラウザ内（LocalStorage）にのみ安全に暗号・保存され、外部サーバーには一切送信されません。</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-cancel-settings" class="btn btn-outline">キャンセル</button>
+        <button id="btn-save-settings" class="btn btn-primary">保存して適用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mermaid図解 特大拡大表示モーダル（ベクタースケーリング対応） -->
+  <div id="diagram-zoom-modal" class="modal-backdrop diagram-zoom-backdrop" style="display: none;">
+    <div class="diagram-zoom-dialog">
+      <div class="diagram-zoom-header">
+        <div class="modal-title"><i class="fa-solid fa-magnifying-glass-plus text-gradient"></i> 図解・ロードマップ特大拡大表示</div>
+        <button id="btn-close-zoom" class="modal-close-btn" title="閉じる (Esc)">&times;</button>
+      </div>
+      <div class="diagram-zoom-body" id="diagram-zoom-body"></div>
     </div>
   </div>
 
