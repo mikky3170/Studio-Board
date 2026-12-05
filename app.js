@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.17] 正式版 v1.0.4：Markdownコンテナ共通クラス(.markdown-body)完全付与、Mermaidベクター特大スケーリング展開、箇条書きぶら下げインデント根本統一
+// [稼働Ver 作業版 Rev.18] フェーズ1：Gemini API通信層における自動継続（Auto-Continue）完全性保証統合、音声認識停止時の非同期バッファ完全フラッシュ（末尾切れ防止）実装
 
 const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
 const FALLBACK_MODEL = 'gemini-flash-lite-latest';
@@ -50,6 +50,8 @@ const state = {
   isCanvasAutoSync: false,
   isSearchGroundingActive: false,
   isRecordingVoice: false,
+  isStoppingVoice: false, // 音声停止・フラッシュ待機中フラグ
+  voiceStopResolver: null, // 音声完全終了待機用Resolver
   isBusy: false,
   lastRequestTime: 0,
   recognitionInstance: null,
@@ -975,7 +977,7 @@ function removeAttachment() {
   DOM.attachmentPreviewContainer.style.display = 'none';
 }
 
-// 音声入力
+// 音声入力（末尾欠落を根本防止する非同期イベント同期パイプライン）
 function initSpeechRecognition() {
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition) {
@@ -998,18 +1000,29 @@ function initSpeechRecognition() {
           interim += event.results[i][0].transcript;
         }
       }
-      state.voiceRecordedTranscript = finals || interim;
+      // 確定テキストをベースに、解析中の末尾テキストも漏れなく追従
+      state.voiceRecordedTranscript = (finals + (interim ? ' ' + interim : '')).trim();
       DOM.voiceStatusText.textContent = state.voiceRecordedTranscript || '音声を聞き取り中...';
     };
 
     state.recognitionInstance.onerror = (event) => {
       console.error('Speech recognition error:', event.error);
-      stopVoiceRecording(false);
+      if (state.voiceStopResolver) {
+        state.voiceStopResolver();
+        state.voiceStopResolver = null;
+      }
     };
 
     state.recognitionInstance.onend = () => {
-      if (state.isRecordingVoice) {
-        stopVoiceRecording(true);
+      // 停止要求がある場合は待機Promiseを解決し、フラッシュを完了させる
+      if (state.voiceStopResolver) {
+        state.voiceStopResolver();
+        state.voiceStopResolver = null;
+      } else if (state.isRecordingVoice && !state.isStoppingVoice) {
+        // 想定外の切断時は自動再開
+        try {
+          state.recognitionInstance.start();
+        } catch (e) {}
       }
     };
   }
@@ -1027,6 +1040,7 @@ function toggleVoiceRecording() {
 function startVoiceRecording() {
   if (!state.recognitionInstance) return;
   state.isRecordingVoice = true;
+  state.isStoppingVoice = false;
   state.voiceRecordedTranscript = '';
   DOM.btnVoiceInput.classList.add('recording');
   DOM.voiceIndicator.style.display = 'flex';
@@ -1039,25 +1053,41 @@ function startVoiceRecording() {
 }
 
 async function stopVoiceRecording(shouldProcess = true) {
-  if (!state.isRecordingVoice) return;
-  state.isRecordingVoice = false;
+  if (!state.isRecordingVoice || state.isStoppingVoice) return;
+  state.isStoppingVoice = true;
   DOM.btnVoiceInput.classList.remove('recording');
-  try {
-    state.recognitionInstance.stop();
-  } catch (e) {}
+  DOM.voiceStatusText.textContent = '発話の最後を確定・フラッシュ中...';
 
-  if (!shouldProcess || !state.voiceRecordedTranscript.trim()) {
+  // ブラウザ側の認識キュー（最後の音声パケット）が完全に完了・確定するまでPromiseで同期待機
+  await new Promise((resolve) => {
+    state.voiceStopResolver = resolve;
+    try {
+      state.recognitionInstance.stop();
+    } catch (e) {
+      resolve();
+    }
+    // 万が一ブラウザ側がonendを返さない場合の安全タイムアウト（1.5秒）
+    setTimeout(resolve, 1500);
+  });
+
+  state.isRecordingVoice = false;
+  state.isStoppingVoice = false;
+  state.voiceStopResolver = null;
+
+  const rawText = state.voiceRecordedTranscript.trim();
+
+  if (!shouldProcess || !rawText) {
     DOM.voiceIndicator.style.display = 'none';
     return;
   }
 
   DOM.voiceStatusText.textContent = 'フィラー除去・整形中...';
-  const rawText = state.voiceRecordedTranscript.trim();
 
   try {
     const formatted = await formatVoiceTextWithAI(rawText);
+    const finalText = formatted || rawText;
     const existing = DOM.chatInput.value.trim();
-    DOM.chatInput.value = existing ? `${existing} ${formatted}` : formatted;
+    DOM.chatInput.value = existing ? `${existing} ${finalText}` : finalText;
     autoResizeTextarea();
 
     DOM.chatInput.classList.remove('highlight-green-pulse');
@@ -1068,8 +1098,10 @@ async function stopVoiceRecording(shouldProcess = true) {
     }, 2000);
 
   } catch (err) {
-    console.error('Voice cleanup failed:', err);
-    DOM.chatInput.value += rawText;
+    console.error('Voice cleanup failed, using raw transcript:', err);
+    const existing = DOM.chatInput.value.trim();
+    DOM.chatInput.value = existing ? `${existing} ${rawText}` : rawText;
+    autoResizeTextarea();
   } finally {
     DOM.voiceIndicator.style.display = 'none';
     DOM.chatInput.focus();
@@ -1290,8 +1322,55 @@ const CANVAS_LOGIC_SYSTEM_INSTRUCTION = `あなたはユーザーの「思考の
 
 ※無駄な挨拶や解説は出力せず、Markdown本文のみを出力してください。`;
 
-// Gemini API 呼び出しコアロジック
-async function callGeminiAPI(contents, systemInstructionText = null, useSearch = false, temperatureValue = 0.7) {
+// 出力テキストが途中で切れているか（不完全終了か）を厳格判定するロジック
+function isResponseTruncated(text, finishReason) {
+  if (finishReason === 'MAX_TOKENS') return true;
+  if (!text || typeof text !== 'string') return false;
+
+  const trimmed = text.trim();
+  if (trimmed.length < 50) return false;
+
+  // 1. コードブロックが奇数個（閉じていない）
+  const codeBlockMatches = trimmed.match(/```/g);
+  if (codeBlockMatches && codeBlockMatches.length % 2 !== 0) return true;
+
+  // 2. 表の途中（パイプ | で終わっている、またはハイフン罫線の途中で切れている）
+  if (/\|[ \t]*$/.test(trimmed) && !trimmed.endsWith('|\n') && !trimmed.endsWith('|')) return true;
+
+  // 3. 通常文章の文末チェック（句点、感嘆符、疑問符、閉じ括弧、引用符、改行で終わっていない）
+  const validEndings = ['。', '！', '？', '.', '!', '?', '」', '』', ')', '）', '}', ']', '```', '\n'];
+  const lastChar = trimmed.slice(-1);
+
+  if (!validEndings.includes(lastChar)) {
+    // 助詞や接続助詞で終わっている場合は明白な途切れ
+    if (/[はがをにへとでのてもばたらりし]$/.test(trimmed)) return true;
+    // 箇条書き記号の直後で切れている場合
+    if (/[-*+]\s*$/.test(trimmed)) return true;
+  }
+
+  return false;
+}
+
+// 途切れたテキストの重複部分を自然に統合するマージヘルパー
+function mergeTruncatedOutputs(originalText, nextChunk) {
+  if (!originalText) return nextChunk;
+  if (!nextChunk) return originalText;
+
+  // 重複箇所のオーバーラップ検出（最大50文字程度）
+  const maxOverlap = Math.min(originalText.length, nextChunk.length, 60);
+  for (let len = maxOverlap; len >= 6; len--) {
+    const endSub = originalText.slice(-len);
+    const startSub = nextChunk.slice(0, len);
+    if (endSub === startSub) {
+      return originalText + nextChunk.slice(len);
+    }
+  }
+
+  return originalText + nextChunk;
+}
+
+// 単発 Gemini API 呼び出し（冗長化・タイムアウト制御内蔵）
+async function executeGeminiRequest(contents, systemInstructionText, useSearch, temperatureValue) {
   const models = [PRIMARY_MODEL, FALLBACK_MODEL];
   let lastError = null;
 
@@ -1341,7 +1420,7 @@ async function callGeminiAPI(contents, systemInstructionText = null, useSearch =
       if (!res.ok && useSearch) {
         console.warn(`Search grounding quota hit or rejected on ${model}. Gracefully falling back to standard prompt...`);
         setUnifiedStatus('info', '検索枠調整のため標準モードで回答生成中...', 'fa-brain');
-        return await callGeminiAPI(contents, systemInstructionText, false, temperatureValue);
+        return await executeGeminiRequest(contents, systemInstructionText, false, temperatureValue);
       }
 
       if (!res.ok) {
@@ -1373,6 +1452,64 @@ async function callGeminiAPI(contents, systemInstructionText = null, useSearch =
   }
 
   throw lastError || new Error('すべてのGeminiモデルで呼び出しに失敗しました。');
+}
+
+// 完全性保証型 Gemini API 呼び出し（Auto-Continue自動継続エンジン統合コア）
+async function callGeminiAPI(contents, systemInstructionText = null, useSearch = false, temperatureValue = 0.7) {
+  const MAX_AUTO_CONTINUE = 2; // 初回＋最大2回継続＝最大3回結合
+  let iteration = 0;
+  let fullAccumulatedText = '';
+  let finalFinishReason = null;
+  let lastUsedModel = PRIMARY_MODEL;
+
+  let currentContents = [...contents];
+
+  while (iteration <= MAX_AUTO_CONTINUE) {
+    if (iteration > 0) {
+      await ensureRateLimitInterval();
+      setUnifiedStatus('busy', '回答が途中のため続きを自動取得中...', 'fa-arrows-rotate fa-spin');
+    }
+
+    const res = await executeGeminiRequest(currentContents, systemInstructionText, useSearch, temperatureValue);
+    lastUsedModel = res.model;
+    finalFinishReason = res.finishReason;
+
+    if (iteration === 0) {
+      fullAccumulatedText = res.text;
+    } else {
+      fullAccumulatedText = mergeTruncatedOutputs(fullAccumulatedText, res.text);
+    }
+
+    // 途切れ判定（途切れていなければそのまま完全回答として返却）
+    const isTruncated = isResponseTruncated(fullAccumulatedText, finalFinishReason);
+    if (!isTruncated) {
+      break;
+    }
+
+    iteration++;
+    if (iteration > MAX_AUTO_CONTINUE) {
+      console.warn('Max auto-continue iteration reached. Returning best effort response.');
+      break;
+    }
+
+    // 続きを取得するための継続用プロンプト文脈を構築
+    currentContents = [
+      ...contents,
+      { role: 'model', parts: [{ text: fullAccumulatedText }] },
+      {
+        role: 'user',
+        parts: [{
+          text: '回答が途中で切れています。挨拶や前置き、これまでの繰り返しは一切行わず、直前の文章の最後の文字からそのまま続きを出力してください。'
+        }]
+      }
+    ];
+  }
+
+  return {
+    text: fullAccumulatedText,
+    model: lastUsedModel,
+    finishReason: finalFinishReason
+  };
 }
 
 // チャット履歴から「全Markdown比較表」および「最新Mermaid」を無欠損で回収
