@@ -1,11 +1,11 @@
-/* [稼働Ver 作業版 Rev.20] v1.1.0：ラグジュアリーUI刷新（3大テーマ：インペリアル・ゴールド / サイバー・オーロラ / チタニウム・プラチナ）、フロストグラスモーフィズム、極小ジュエルバージョンバッジ、キャンバス自動ダッシュボード最適化 */
+/* [稼働Ver 作業版 Rev.21] v1.1.0 正式版：3大完全差別化テーマ（インペリアル・ダーク / クリスタル・ライト / ネオ・ポップ）、ヘッダーアイコンポップオーバーメニュー、ブランドユニット流動スケーリング、Googleドライブ相談一覧モーダルスタイル実装 */
 
 :root {
   --font-family-base: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-family-mono: 'JetBrains Mono', monospace;
-  --transition-fast: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-normal: 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-lux: 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-normal: 0.26s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-lux: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 
   /* 文字サイズスケーラー変数 */
   --content-font-size: 0.95rem;
@@ -36,125 +36,119 @@ body.font-size-xl {
 }
 
 /* ==========================================================================
-   3大ラグジュアリーテーマ定義
+   3大完全差別化テーマ定義（ダーク・ライト・ポップ）
    ========================================================================== */
 
-/* 1. 👑 インペリアル・ゴールド（漆黒オブシディアン × シャンパンゴールド） */
+/* 1. 👑 インペリアル・ダーク（漆黒オブシディアン × シャンパンゴールド） */
 body.theme-imperial, body.theme-dark {
   --bg-primary: #0a0c10;
   --bg-secondary: #11141a;
-  --bg-glass: rgba(17, 20, 26, 0.82);
-  --bg-card: rgba(22, 27, 34, 0.75);
-  --bg-card-hover: rgba(30, 37, 48, 0.85);
-  --bg-input: rgba(14, 17, 23, 0.9);
+  --bg-glass: rgba(17, 20, 26, 0.86);
+  --bg-card: rgba(22, 27, 34, 0.82);
+  --bg-card-hover: rgba(30, 37, 48, 0.92);
+  --bg-input: rgba(13, 16, 22, 0.94);
   
   --text-main: #f8fafc;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
   
-  --accent-gold-start: #d4af37;
-  --accent-gold-end: #f59e0b;
   --accent-primary: #d4af37;
-  --accent-primary-hover: #e6c35c;
+  --accent-primary-hover: #f59e0b;
   --accent-gradient: linear-gradient(135deg, #d4af37 0%, #f59e0b 50%, #fbbf24 100%);
-  --accent-glow: 0 0 25px rgba(212, 175, 55, 0.28);
+  --accent-glow: 0 0 24px rgba(212, 175, 55, 0.32);
   
-  --border-color: rgba(212, 175, 55, 0.18);
+  --border-color: rgba(212, 175, 55, 0.22);
   --border-light: rgba(255, 255, 255, 0.08);
-  --border-focus: rgba(212, 175, 55, 0.55);
-  --border-glow: inset 0 1px 1px rgba(255, 255, 255, 0.12), 0 0 20px rgba(212, 175, 55, 0.15);
+  --border-focus: rgba(212, 175, 55, 0.65);
+  --border-glow: inset 0 1px 1px rgba(255, 255, 255, 0.12), 0 0 18px rgba(212, 175, 55, 0.18);
   
   --bubble-user: linear-gradient(135deg, #1e2638 0%, #171f2d 100%);
-  --bubble-user-border: rgba(212, 175, 55, 0.25);
-  --bubble-model: rgba(18, 22, 30, 0.85);
-  --bubble-model-border: rgba(255, 255, 255, 0.08);
+  --bubble-user-border: rgba(212, 175, 55, 0.3);
+  --bubble-model: rgba(18, 22, 30, 0.9);
+  --bubble-model-border: rgba(255, 255, 255, 0.09);
 
   --status-ready-bg: rgba(212, 175, 55, 0.12);
   --status-ready-text: #f59e0b;
   --status-ready-dot: #d4af37;
 
-  --ambient-bg: radial-gradient(circle at 15% 15%, rgba(212, 175, 55, 0.06) 0%, transparent 45%),
-                   radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.05) 0%, transparent 45%);
+  --ambient-bg: radial-gradient(circle at 15% 15%, rgba(212, 175, 55, 0.07) 0%, transparent 45%),
+                   radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.06) 0%, transparent 45%);
 }
 
-/* 2. 🌌 サイバー・オーロラ（深宇宙ミッドナイト × ネオンパープル・シアン） */
-body.theme-aurora, body.theme-pop {
-  --bg-primary: #07090e;
-  --bg-secondary: #0d111a;
-  --bg-glass: rgba(13, 17, 26, 0.84);
-  --bg-card: rgba(18, 24, 38, 0.75);
-  --bg-card-hover: rgba(25, 34, 54, 0.85);
-  --bg-input: rgba(10, 14, 22, 0.92);
+/* 2. ☀️ クリスタル・ライト（清潔な白磁ホワイト × サファイアブルー：完全昼間モード） */
+body.theme-luminous, body.theme-light {
+  --bg-primary: #f1f5f9;
+  --bg-secondary: #ffffff;
+  --bg-glass: rgba(255, 255, 255, 0.92);
+  --bg-card: #ffffff;
+  --bg-card-hover: #f8fafc;
+  --bg-input: #ffffff;
   
-  --text-main: #ffffff;
-  --text-secondary: #a5b4fc;
-  --text-muted: #6366f1;
+  --text-main: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #94a3b8;
   
-  --accent-gold-start: #a855f7;
-  --accent-gold-end: #06b6d4;
-  --accent-primary: #8b5cf6;
-  --accent-primary-hover: #a78bfa;
-  --accent-gradient: linear-gradient(135deg, #a855f7 0%, #ec4899 50%, #06b6d4 100%);
-  --accent-glow: 0 0 25px rgba(168, 85, 247, 0.32);
+  --accent-primary: #0284c7;
+  --accent-primary-hover: #0369a1;
+  --accent-gradient: linear-gradient(135deg, #0284c7 0%, #2563eb 50%, #4f46e5 100%);
+  --accent-glow: 0 0 20px rgba(2, 132, 199, 0.25);
   
-  --border-color: rgba(168, 85, 247, 0.22);
-  --border-light: rgba(6, 182, 212, 0.12);
-  --border-focus: rgba(6, 182, 212, 0.6);
-  --border-glow: inset 0 1px 1px rgba(255, 255, 255, 0.15), 0 0 20px rgba(168, 85, 247, 0.2);
+  --border-color: rgba(2, 132, 199, 0.25);
+  --border-light: rgba(15, 23, 42, 0.1);
+  --border-focus: rgba(2, 132, 199, 0.7);
+  --border-glow: inset 0 1px 1px rgba(255, 255, 255, 0.9), 0 2px 10px rgba(2, 132, 199, 0.15);
   
-  --bubble-user: linear-gradient(135deg, #1e1b4b 0%, #171438 100%);
-  --bubble-user-border: rgba(168, 85, 247, 0.35);
-  --bubble-model: rgba(14, 18, 30, 0.88);
-  --bubble-model-border: rgba(6, 182, 212, 0.15);
+  --bubble-user: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  --bubble-user-border: transparent;
+  --bubble-model: #ffffff;
+  --bubble-model-border: rgba(15, 23, 42, 0.12);
 
-  --status-ready-bg: rgba(6, 182, 212, 0.12);
+  --status-ready-bg: rgba(2, 132, 199, 0.1);
+  --status-ready-text: #0284c7;
+  --status-ready-dot: #0284c7;
+
+  --ambient-bg: radial-gradient(circle at 10% 20%, rgba(2, 132, 199, 0.05) 0%, transparent 50%),
+                   radial-gradient(circle at 90% 80%, rgba(37, 99, 235, 0.04) 0%, transparent 50%);
+}
+
+/* 3. 🎨 ネオ・ポップ（鮮やかコーラルピンク × ターコイズ × レモンイエロー：高彩度モダン） */
+body.theme-pop {
+  --bg-primary: #120e18;
+  --bg-secondary: #1d1627;
+  --bg-glass: rgba(29, 22, 39, 0.9);
+  --bg-card: rgba(38, 28, 52, 0.85);
+  --bg-card-hover: rgba(50, 36, 68, 0.95);
+  --bg-input: rgba(20, 14, 28, 0.95);
+  
+  --text-main: #fff5f7;
+  --text-secondary: #f472b6;
+  --text-muted: #9d8ba8;
+  
+  --accent-primary: #f43f5e;
+  --accent-primary-hover: #fb7185;
+  --accent-gradient: linear-gradient(135deg, #f43f5e 0%, #ec4899 40%, #06b6d4 100%);
+  --accent-glow: 0 0 26px rgba(244, 63, 94, 0.38);
+  
+  --border-color: rgba(244, 63, 94, 0.3);
+  --border-light: rgba(255, 255, 255, 0.12);
+  --border-focus: #06b6d4;
+  --border-glow: inset 0 1px 1px rgba(255, 255, 255, 0.18), 0 0 20px rgba(244, 63, 94, 0.22);
+  
+  --bubble-user: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  --bubble-user-border: rgba(255, 255, 255, 0.25);
+  --bubble-model: rgba(30, 22, 42, 0.92);
+  --bubble-model-border: rgba(244, 63, 94, 0.25);
+
+  --status-ready-bg: rgba(6, 182, 212, 0.15);
   --status-ready-text: #22d3ee;
   --status-ready-dot: #06b6d4;
 
-  --ambient-bg: radial-gradient(circle at 10% 20%, rgba(168, 85, 247, 0.08) 0%, transparent 50%),
-                   radial-gradient(circle at 90% 80%, rgba(6, 182, 212, 0.07) 0%, transparent 50%);
-}
-
-/* 3. ⚡ チタニウム・プラチナ（スモーキーグレー × プラチナシルバー・アイスブルー） */
-body.theme-titanium, body.theme-light {
-  --bg-primary: #0f1216;
-  --bg-secondary: #171b22;
-  --bg-glass: rgba(23, 27, 34, 0.85);
-  --bg-card: rgba(28, 34, 44, 0.75);
-  --bg-card-hover: rgba(38, 46, 58, 0.85);
-  --bg-input: rgba(18, 22, 28, 0.92);
-  
-  --text-main: #f1f5f9;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  
-  --accent-gold-start: #e2e8f0;
-  --accent-gold-end: #38bdf8;
-  --accent-primary: #38bdf8;
-  --accent-primary-hover: #7dd3fc;
-  --accent-gradient: linear-gradient(135deg, #f8fafc 0%, #cbd5e1 50%, #38bdf8 100%);
-  --accent-glow: 0 0 25px rgba(56, 189, 248, 0.28);
-  
-  --border-color: rgba(226, 232, 240, 0.2);
-  --border-light: rgba(255, 255, 255, 0.09);
-  --border-focus: rgba(56, 189, 248, 0.6);
-  --border-glow: inset 0 1px 1px rgba(255, 255, 255, 0.16), 0 0 20px rgba(56, 189, 248, 0.18);
-  
-  --bubble-user: linear-gradient(135deg, #1c2738 0%, #151f2d 100%);
-  --bubble-user-border: rgba(56, 189, 248, 0.35);
-  --bubble-model: rgba(21, 26, 34, 0.88);
-  --bubble-model-border: rgba(226, 232, 240, 0.12);
-
-  --status-ready-bg: rgba(56, 189, 248, 0.12);
-  --status-ready-text: #38bdf8;
-  --status-ready-dot: #0ea5e9;
-
-  --ambient-bg: radial-gradient(circle at 20% 10%, rgba(226, 232, 240, 0.05) 0%, transparent 45%),
-                   radial-gradient(circle at 80% 90%, rgba(56, 189, 248, 0.06) 0%, transparent 45%);
+  --ambient-bg: radial-gradient(circle at 20% 10%, rgba(244, 63, 94, 0.09) 0%, transparent 45%),
+                   radial-gradient(circle at 80% 90%, rgba(6, 182, 212, 0.08) 0%, transparent 45%);
 }
 
 /* ==========================================================================
-   ベースリセット ＆ グローバルレイアウト
+   ベースリセット ＆ レイアウト骨格
    ========================================================================== */
 *, *::before, *::after {
   box-sizing: border-box;
@@ -177,35 +171,35 @@ html, body {
 }
 
 /* ==========================================================================
-   アプリケーション統合ヘッダー（グラスモーフィズム）
+   ヘッダー（レスポンシブ・アイコンポップオーバー化）
    ========================================================================== */
 .app-header {
-  height: 54px;
+  height: 52px;
   background-color: var(--bg-glass);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-bottom: 1px solid var(--border-color);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 16px;
+  padding: 0 14px;
   z-index: 100;
   position: relative;
 }
 
+/* ブランド統合ユニット（ロゴ＋タイトル＋バージョンが調和） */
 .header-left {
   display: flex;
   align-items: center;
-  gap: 10px;
   flex-shrink: 0;
 }
 
-.brand-logo {
-  display: flex;
+.brand-unit {
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  text-decoration: none;
+  gap: 7px;
+  user-select: none;
 }
 
 .brand-icon {
@@ -213,62 +207,57 @@ html, body {
   background: var(--accent-gradient);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.35));
+  filter: drop-shadow(0 0 10px rgba(212, 175, 55, 0.25));
 }
 
 .brand-title {
-  font-size: 1.15rem;
+  font-size: clamp(0.95rem, 3.2vw, 1.15rem);
   font-weight: 800;
-  letter-spacing: 0.04em;
-  background: linear-gradient(135deg, #ffffff 0%, var(--text-main) 60%, var(--accent-primary) 100%);
+  letter-spacing: 0.03em;
+  background: linear-gradient(135deg, var(--text-main) 0%, var(--accent-primary) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  white-space: nowrap;
 }
 
 /* 極小ジュエル・バージョンバッジ */
 .version-badge {
   font-family: var(--font-family-mono);
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  padding: 2px 7px;
+  letter-spacing: 0.05em;
+  padding: 1px 6px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--border-color);
   color: var(--accent-primary);
-  box-shadow: 0 0 12px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
   cursor: help;
-  transition: all var(--transition-fast);
   white-space: nowrap;
-}
-.version-badge:hover {
-  background: var(--accent-gradient);
-  color: #000;
-  border-color: transparent;
-  box-shadow: var(--accent-glow);
+  line-height: 1.4;
 }
 
 /* 中央：統合ステータス管理ドック */
 .header-center {
   flex: 1;
-  max-width: 480px;
-  margin: 0 14px;
+  max-width: 440px;
+  margin: 0 10px;
   display: flex;
   justify-content: center;
+  overflow: hidden;
 }
 
 .unified-status-box {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 5px 14px;
+  gap: 7px;
+  padding: 4px 12px;
   border-radius: 999px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  letter-spacing: 0.02em;
   background-color: var(--bg-card);
   border: 1px solid var(--border-light);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
   transition: all var(--transition-normal);
   white-space: nowrap;
   overflow: hidden;
@@ -277,13 +266,12 @@ html, body {
 }
 
 .status-pulse-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-/* ステータスバリエーション */
 .unified-status-box.status-ready {
   background-color: var(--status-ready-bg);
   border-color: var(--border-color);
@@ -295,19 +283,19 @@ html, body {
 }
 
 .unified-status-box.status-busy {
-  background-color: rgba(245, 158, 11, 0.12);
-  border-color: rgba(245, 158, 11, 0.4);
+  background-color: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.45);
   color: #fbbf24;
 }
 .unified-status-box.status-busy .status-pulse-dot {
   background-color: #f59e0b;
   box-shadow: 0 0 12px #f59e0b;
-  animation: pulse-ring 1.2s infinite ease-in-out;
+  animation: pulse-ring 1.1s infinite ease-in-out;
 }
 
 .unified-status-box.status-info {
-  background-color: rgba(56, 189, 248, 0.12);
-  border-color: rgba(56, 189, 248, 0.4);
+  background-color: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.45);
   color: #38bdf8;
 }
 .unified-status-box.status-info .status-pulse-dot {
@@ -316,8 +304,8 @@ html, body {
 }
 
 .unified-status-box.status-warning {
-  background-color: rgba(239, 68, 68, 0.12);
-  border-color: rgba(239, 68, 68, 0.4);
+  background-color: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.45);
   color: #f87171;
 }
 .unified-status-box.status-warning .status-pulse-dot {
@@ -327,45 +315,16 @@ html, body {
 
 @keyframes pulse-ring {
   0% { transform: scale(0.9); opacity: 0.7; }
-  50% { transform: scale(1.3); opacity: 1; }
+  50% { transform: scale(1.35); opacity: 1; }
   100% { transform: scale(0.9); opacity: 0.7; }
 }
 
-/* 右側操作グループ */
+/* 右側操作グループ（アイコン・ポップオーバー化） */
 .header-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
-}
-
-.header-control-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background-color: var(--bg-card);
-  padding: 3px 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border-light);
-}
-
-.header-control-label {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-}
-
-.header-select {
-  background: transparent;
-  border: none;
-  color: var(--text-main);
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  outline: none;
-}
-.header-select option {
-  background-color: var(--bg-secondary);
-  color: var(--text-main);
 }
 
 .header-icon-btn {
@@ -380,6 +339,7 @@ html, body {
   justify-content: center;
   cursor: pointer;
   transition: all var(--transition-fast);
+  outline: none;
 }
 .header-icon-btn:hover {
   color: var(--accent-primary);
@@ -387,15 +347,85 @@ html, body {
   box-shadow: var(--border-glow);
 }
 
+/* Googleドライブ連携状態アイコンボタン */
+.gdrive-status-btn {
+  position: relative;
+}
+.gdrive-status-btn.connected {
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.4);
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.25);
+}
+.gdrive-status-btn.connected::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #10b981;
+  box-shadow: 0 0 6px #10b981;
+}
+
+/* ポップオーバーメニュー（アンカー ＆ コンテナ） */
+.header-popover-anchor {
+  position: relative;
+}
+
+.header-popover-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), var(--border-glow);
+  padding: 6px;
+  min-width: 170px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  animation: popover-drop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes popover-drop {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.popover-item {
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-main);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+.popover-item:hover {
+  background-color: var(--bg-card-hover);
+  color: var(--accent-primary);
+}
+.popover-item.active {
+  background: var(--accent-gradient);
+  color: #0b0d13;
+  font-weight: 700;
+}
+
 .header-action-group {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: 4px;
+  margin-left: 2px;
 }
 
 /* ==========================================================================
-   ボタン・コントロール（ラグジュアリー仕様）
+   ボタン・コントロール
    ========================================================================== */
 .btn {
   display: inline-flex;
@@ -423,7 +453,7 @@ html, body {
   background: var(--accent-gradient);
   color: #0b0d13;
   font-weight: 700;
-  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3), inset 0 1px 1px rgba(255, 255, 255, 0.4);
 }
 .btn-primary:hover:not(:disabled) {
   filter: brightness(1.1);
@@ -470,7 +500,7 @@ html, body {
 .toggle-switch {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   cursor: pointer;
   user-select: none;
   font-size: 0.78rem;
@@ -483,7 +513,7 @@ html, body {
 .toggle-slider {
   width: 32px;
   height: 18px;
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.14);
   border-radius: 999px;
   position: relative;
   transition: all var(--transition-fast);
@@ -510,11 +540,11 @@ html, body {
 }
 
 /* ==========================================================================
-   モバイル ナビゲーションタブ（画面幅768px以下用）
+   モバイル ナビゲーションタブ
    ========================================================================== */
 .mobile-tab-bar {
   display: none;
-  height: 44px;
+  height: 42px;
   background-color: var(--bg-secondary);
   border-bottom: 1px solid var(--border-color);
   padding: 0 8px;
@@ -531,11 +561,11 @@ html, body {
   background: transparent;
   color: var(--text-secondary);
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 7px;
   cursor: pointer;
   transition: all var(--transition-fast);
 }
@@ -548,11 +578,11 @@ html, body {
 }
 
 /* ==========================================================================
-   メインワークスペース（左右2カラム分割）
+   メインワークスペース
    ========================================================================== */
 .main-workspace {
   display: flex;
-  height: calc(100vh - 54px);
+  height: calc(100vh - 52px);
   width: 100%;
   overflow: hidden;
   padding: 12px;
@@ -568,15 +598,14 @@ html, body {
   -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-color);
   border-radius: 14px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4), var(--border-glow);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), var(--border-glow);
   overflow: hidden;
   position: relative;
-  transition: border-color var(--transition-normal);
 }
 
 .panel-header {
-  height: 48px;
-  padding: 0 16px;
+  height: 46px;
+  padding: 0 14px;
   background-color: rgba(255, 255, 255, 0.02);
   border-bottom: 1px solid var(--border-light);
   display: flex;
@@ -589,9 +618,8 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.95rem;
+  font-size: 0.94rem;
   font-weight: 700;
-  letter-spacing: 0.03em;
   color: var(--text-main);
 }
 
@@ -610,11 +638,10 @@ html, body {
 .panel-content {
   flex: 1;
   overflow-y: auto;
-  padding: 20px;
+  padding: 18px;
   position: relative;
 }
 
-/* カスタムスクロールバー（極細ラグジュアリー） */
 .panel-content::-webkit-scrollbar,
 .chat-input-textarea::-webkit-scrollbar {
   width: 6px;
@@ -626,7 +653,7 @@ html, body {
 }
 .panel-content::-webkit-scrollbar-thumb,
 .chat-input-textarea::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 999px;
 }
 .panel-content::-webkit-scrollbar-thumb:hover,
@@ -651,7 +678,7 @@ html, body {
   overflow-wrap: anywhere;
 }
 
-/* キャンバス更新時のシマー（光彩）エフェクト */
+/* 更新時シマー光彩エフェクト */
 .canvas-shimmer {
   position: relative;
   overflow: hidden;
@@ -661,7 +688,7 @@ html, body {
   position: absolute;
   top: 0; left: -150%;
   width: 100%; height: 100%;
-  background: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.15) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(212, 175, 55, 0.18) 50%, transparent 100%);
   animation: shimmer-sweep 1.2s cubic-bezier(0.4, 0, 0.2, 1);
   pointer-events: none;
 }
@@ -670,7 +697,6 @@ html, body {
   100% { left: 150%; }
 }
 
-/* キャンバス読み込みオーバーレイ */
 .canvas-loading-overlay {
   position: absolute;
   top: 0; left: 0; right: 0; bottom: 0;
@@ -688,8 +714,8 @@ html, body {
 }
 
 .loading-spinner {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border: 3px solid rgba(255, 255, 255, 0.1);
   border-top-color: var(--accent-primary);
   border-radius: 50%;
@@ -699,7 +725,6 @@ html, body {
   to { transform: rotate(360deg); }
 }
 
-/* 引用クイックポップアップ */
 .canvas-quote-popup {
   position: absolute;
   transform: translate(-50%, -125%);
@@ -715,7 +740,7 @@ html, body {
   border-radius: 999px;
   border: none;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
   transition: all var(--transition-fast);
   white-space: nowrap;
 }
@@ -760,7 +785,6 @@ html, body {
   line-height: 1.7;
 }
 
-/* チャット吹き出し */
 .chat-bubble-container {
   display: flex;
   flex-direction: column;
@@ -794,7 +818,7 @@ html, body {
   word-break: break-word;
   overflow-wrap: anywhere;
   position: relative;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 
 .chat-bubble-container.user .chat-bubble {
@@ -823,7 +847,6 @@ html, body {
   object-fit: cover;
 }
 
-/* クイック指示チップス */
 .quick-chips-container {
   display: flex;
   gap: 6px;
@@ -857,7 +880,6 @@ html, body {
   background-color: rgba(255, 255, 255, 0.04);
 }
 
-/* 音声入力インジケータ */
 .voice-indicator {
   display: flex;
   align-items: center;
@@ -877,7 +899,6 @@ html, body {
   animation: pulse-ring 1s infinite ease-in-out;
 }
 
-/* 添付プレビュー */
 .attachment-preview-container {
   padding: 8px 16px;
   background-color: var(--bg-secondary);
@@ -909,7 +930,6 @@ html, body {
   color: #f87171;
 }
 
-/* チャット入力フッター */
 .chat-input-footer {
   padding: 12px 16px;
   background-color: var(--bg-glass);
@@ -925,12 +945,12 @@ html, body {
   border: 1px solid var(--border-color);
   border-radius: 12px;
   padding: 8px 12px;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3);
   transition: all var(--transition-fast);
 }
 .input-box-container:focus-within {
   border-color: var(--border-focus);
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.4), var(--border-glow);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.3), var(--border-glow);
 }
 .input-box-container.drag-over {
   border-color: var(--accent-primary);
@@ -997,7 +1017,7 @@ html, body {
   justify-content: center;
   cursor: pointer;
   font-size: 0.95rem;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
   transition: all var(--transition-fast);
   flex-shrink: 0;
 }
@@ -1008,7 +1028,7 @@ html, body {
 }
 
 /* ==========================================================================
-   Markdown本文 ＆ Mermaid図解スタイル（高品位レンダリング）
+   Markdown本文 ＆ Mermaid図解スタイル
    ========================================================================== */
 .markdown-body {
   font-size: var(--content-font-size);
@@ -1054,7 +1074,6 @@ html, body {
   padding-left: 1.8rem;
 }
 
-/* Markdownテーブル */
 .markdown-body table {
   width: 100%;
   border-collapse: collapse;
@@ -1076,10 +1095,9 @@ html, body {
   font-weight: 700;
 }
 .markdown-body tr:nth-child(even) {
-  background-color: rgba(255, 255, 255, 0.015);
+  background-color: rgba(255, 255, 255, 0.02);
 }
 
-/* コードブロック */
 .markdown-body pre {
   background-color: #0b0d13;
   border: 1px solid var(--border-light);
@@ -1100,7 +1118,6 @@ html, body {
   padding: 0;
 }
 
-/* Mermaid図解コンテナ ＆ 拡大ボタン */
 .mermaid-wrapper {
   position: relative;
   margin: 1.4em 0;
@@ -1108,7 +1125,7 @@ html, body {
   border: 1px solid var(--border-color);
   border-radius: 10px;
   padding: 18px 14px;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.2);
 }
 .btn-zoom-diagram {
   position: absolute;
@@ -1141,7 +1158,128 @@ html, body {
 }
 
 /* ==========================================================================
-   モーダルダイアログ
+   Googleドライブ 相談一覧モーダルスタイル
+   ========================================================================== */
+.gdrive-session-dialog {
+  max-width: 640px;
+}
+.gdrive-modal-header-desc {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+.gdrive-modal-header-desc code {
+  background-color: var(--bg-input);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--accent-primary);
+}
+
+.gdrive-file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 48vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.gdrive-loading-state,
+.gdrive-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 20px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.gdrive-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  transition: all var(--transition-fast);
+}
+.gdrive-file-row:hover {
+  border-color: var(--border-color);
+  background-color: var(--bg-card-hover);
+}
+
+.gdrive-file-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  flex: 1;
+  padding-right: 12px;
+}
+.gdrive-file-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--text-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gdrive-file-date {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  font-family: var(--font-family-mono);
+}
+
+.gdrive-file-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.gdrive-modal-footer {
+  justify-content: space-between;
+}
+
+/* 設定画面のGoogle連携コントロール */
+.form-divider {
+  border: none;
+  border-top: 1px solid var(--border-light);
+  margin: 16px 0;
+}
+.gdrive-auth-action-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.gdrive-auth-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+.gdrive-auth-badge.linked {
+  background-color: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
+.gdrive-auth-badge.unlinked {
+  background-color: rgba(148, 163, 184, 0.15);
+  color: var(--text-muted);
+  border: 1px solid var(--border-light);
+}
+
+/* ==========================================================================
+   モーダル共通スタイル
    ========================================================================== */
 .modal-backdrop {
   position: fixed;
@@ -1160,20 +1298,20 @@ html, body {
   background-color: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: 14px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), var(--border-glow);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), var(--border-glow);
   width: 100%;
   max-width: 520px;
   max-height: 85vh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  animation: modal-pop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  animation: modal-pop 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .guide-modal-dialog {
   max-width: 680px;
 }
 @keyframes modal-pop {
-  from { opacity: 0; transform: scale(0.95); }
+  from { opacity: 0; transform: scale(0.96); }
   to { opacity: 1; transform: scale(1); }
 }
 
@@ -1260,7 +1398,7 @@ html, body {
   line-height: 1.5;
 }
 
-/* 特大図解拡大モーダル */
+/* 特大図解モーダル */
 .diagram-zoom-backdrop .diagram-zoom-dialog {
   max-width: 95vw;
   width: 95vw;
@@ -1285,49 +1423,43 @@ html, body {
    ========================================================================== */
 @media (max-width: 768px) {
   .app-header {
-    padding: 0 10px;
-    height: 50px;
+    padding: 0 8px;
+    height: 48px;
   }
   
-  .header-left .brand-title {
-    display: none; /* スマホ時はブランドタイトルを隠して省スペース化 */
+  .brand-title {
+    font-size: 0.95rem; /* スマホでもタイトルDual Hubを絶対に消さず縮小表示 */
   }
   
   .header-center {
-    margin: 0 6px;
+    margin: 0 4px;
     max-width: none;
   }
   .unified-status-box {
-    padding: 4px 10px;
-    font-size: 0.74rem;
+    padding: 3px 8px;
+    font-size: 0.72rem;
   }
   
   .header-right .btn-text {
-    display: none; /* スマホ時はボタンの日本語を非表示にして32x32pxアイコン化 */
+    display: none; /* ボタン文字のみ非表示にして32x32pxアイコン化 */
   }
-  .header-control-label {
-    display: none;
-  }
-  .header-control-group {
-    padding: 3px 4px;
-  }
-  .header-select {
-    font-size: 0.74rem;
+  .header-right {
+    gap: 4px;
   }
 
   .mobile-tab-bar {
-    display: flex; /* スマホ時タブナビを表示 */
+    display: flex;
   }
 
   .main-workspace {
     flex-direction: column;
-    padding: 8px;
-    height: calc(100vh - 94px); /* ヘッダー50px + タブ44px */
+    padding: 6px;
+    height: calc(100vh - 90px);
     gap: 0;
   }
 
   .panel:not(.active-panel) {
-    display: none !important; /* 非アクティブパネルを完全非表示 */
+    display: none !important;
   }
 
   .panel.active-panel {
@@ -1336,7 +1468,7 @@ html, body {
   }
 
   .panel-header .panel-title {
-    display: none; /* 上のタブと重複するためパネルヘッダータイトルを非表示 */
+    display: none;
   }
   
   .panel-toolbar {
@@ -1349,6 +1481,6 @@ html, body {
   }
   
   .markdown-body ul, .markdown-body ol {
-    padding-left: 2.0rem;
+    padding-left: 1.8rem;
   }
 }
