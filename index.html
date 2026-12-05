@@ -1,10 +1,10 @@
-<!-- [稼働Ver 作業版 Rev.20] v1.1.0：ラグジュアリーUI刷新（3大テーマ）、極小ジュエルバージョンバッジ配置、キャンバス直接編集UI撤廃による自動ダッシュボード一本化 -->
+<!-- [稼働Ver 作業版 Rev.21] 正式版：Google Drive API完全自動同期、ヘッダーアイコンポップオーバー刷新、3大差別化テーマ、Googleドライブ過去相談一覧モーダル実装 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Dual Canvas & Chat v1.1.0</title>
+  <title>Dual Hub v1.1.1</title>
   
   <!-- FontAwesome & Google Fonts -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -15,15 +15,18 @@
   <!-- Marked & Mermaid -->
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+
+  <!-- Google Identity Services (OAuth 2.0 / Drive API連携) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="theme-imperial font-size-md">
 
-  <!-- アプリケーション統合ヘッダー -->
+  <!-- アプリケーション統合ヘッダー（レスポンシブ・省スペース設計） -->
   <header class="app-header">
     <div class="header-left">
-      <div class="brand-logo">
+      <div class="brand-unit" id="brand-unit">
         <i class="fa-solid fa-brain-circuit brand-icon"></i>
         <span class="brand-title">Dual Hub</span>
         <span class="version-badge" id="app-version-badge" title="システム正常稼働中 (最新版)">v1.1.0</span>
@@ -39,38 +42,48 @@
       </div>
     </div>
 
-    <!-- 右側：各種操作・設定ドック -->
+    <!-- 右側：各種操作・設定ドック（全アイコン化・ポップオーバーUI） -->
     <div class="header-right">
-      <!-- 文字サイズ切り替え -->
-      <div class="header-control-group">
-        <label for="select-font-size" class="header-control-label" title="文字サイズ変更"><i class="fa-solid fa-font"></i></label>
-        <select id="select-font-size" class="header-select" aria-label="文字サイズ">
-          <option value="sm">小</option>
-          <option value="md" selected>中 (標準)</option>
-          <option value="lg">大</option>
-          <option value="xl">特大</option>
-        </select>
-      </div>
-
-      <!-- テーマ切り替え（3大ラグジュアリースタイル） -->
-      <div class="header-control-group">
-        <label for="select-theme" class="header-control-label" title="ラグジュアリーテーマ切替"><i class="fa-solid fa-palette"></i></label>
-        <select id="select-theme" class="header-select" aria-label="テーマ切替">
-          <option value="imperial" selected>👑 インペリアル・ゴールド</option>
-          <option value="aurora">🌌 サイバー・オーロラ</option>
-          <option value="titanium">⚡ チタニウム・プラチナ</option>
-        </select>
-      </div>
-
-      <button id="btn-open-guide" class="header-icon-btn" title="使い方ガイド"><i class="fa-solid fa-circle-question"></i></button>
-      <button id="btn-open-settings" class="header-icon-btn" title="APIキー・各種設定"><i class="fa-solid fa-gear"></i></button>
-      
-      <!-- セッション保存・復元（タイトル自動付与＆スマホ共有連携） -->
-      <div class="header-action-group">
-        <button id="btn-download-all" class="btn btn-sm btn-outline" title="タイトル自動付与でGoogleドライブ・端末へ保存">
-          <i class="fa-solid fa-cloud-arrow-down"></i> <span class="btn-text">一括保存</span>
+      <!-- 文字サイズ切り替えポップオーバーボタン -->
+      <div class="header-popover-anchor">
+        <button id="btn-popover-fontsize" class="header-icon-btn" title="文字サイズ変更" aria-haspopup="true">
+          <i class="fa-solid fa-font"></i>
         </button>
-        <button id="btn-restore-session" class="btn btn-sm btn-outline" title="過去の相談ファイル（.md）を読み込んで完全復元">
+        <div id="popover-fontsize-menu" class="header-popover-menu" style="display: none;">
+          <div class="popover-item" data-value="sm"><i class="fa-solid fa-text-height"></i> 小</div>
+          <div class="popover-item active" data-value="md"><i class="fa-solid fa-text-height"></i> 中 (標準)</div>
+          <div class="popover-item" data-value="lg"><i class="fa-solid fa-text-height"></i> 大</div>
+          <div class="popover-item" data-value="xl"><i class="fa-solid fa-text-height"></i> 特大</div>
+        </div>
+      </div>
+
+      <!-- テーマ切り替えポップオーバーボタン -->
+      <div class="header-popover-anchor">
+        <button id="btn-popover-theme" class="header-icon-btn" title="デザインテーマ切替" aria-haspopup="true">
+          <i class="fa-solid fa-palette"></i>
+        </button>
+        <div id="popover-theme-menu" class="header-popover-menu" style="display: none;">
+          <div class="popover-item active" data-value="imperial">👑 インペリアル・ダーク</div>
+          <div class="popover-item" data-value="luminous">☀️ クリスタル・ライト</div>
+          <div class="popover-item" data-value="pop">🎨 ネオ・ポップ</div>
+        </div>
+      </div>
+
+      <!-- Googleドライブ連携ステータス/接続ボタン -->
+      <button id="btn-gdrive-status" class="header-icon-btn gdrive-status-btn" title="Googleドライブ連携（未接続）">
+        <i class="fa-brands fa-google-drive"></i>
+      </button>
+
+      <!-- 操作ガイド ＆ システム設定 -->
+      <button id="btn-open-guide" class="header-icon-btn" title="使い方ガイド"><i class="fa-solid fa-circle-question"></i></button>
+      <button id="btn-open-settings" class="header-icon-btn" title="APIキー・Google連携設定"><i class="fa-solid fa-gear"></i></button>
+      
+      <!-- セッション保存・復元アクション（Googleドライブ自動同期＆手動フォールバック対応） -->
+      <div class="header-action-group">
+        <button id="btn-download-all" class="btn btn-sm btn-outline btn-lux-action" title="Googleドライブ（または端末）へ自動タイトル付与で一括保存">
+          <i class="fa-solid fa-cloud-arrow-down"></i> <span class="btn-text">保存</span>
+        </button>
+        <button id="btn-restore-session" class="btn btn-sm btn-outline btn-lux-action" title="Googleドライブの相談一覧（または端末ファイル）から復元">
           <i class="fa-solid fa-cloud-arrow-up"></i> <span class="btn-text">読み込み</span>
         </button>
         <input type="file" id="file-restore-input" accept=".md,.markdown" style="display: none;">
@@ -91,7 +104,7 @@
   <!-- メインワークスペース（左右2カラム分割・スマホ時は1画面切替） -->
   <main class="main-workspace">
 
-    <!-- 左パネル：思考キャンバス（純粋な完全自動ダッシュボード） -->
+    <!-- 左パネル：思考キャンバス（完全自動ダッシュボード） -->
     <section id="panel-canvas" class="panel panel-left active-panel">
       <div class="panel-header">
         <div class="panel-title">
@@ -231,6 +244,37 @@
 
   </main>
 
+  <!-- Googleドライブ 過去の相談一覧モーダル（自動同期リスト） -->
+  <div id="gdrive-session-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-dialog gdrive-session-dialog">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i class="fa-brands fa-google-drive text-gradient"></i> Googleドライブ 過去の相談一覧
+        </div>
+        <button id="btn-close-gdrive-modal" class="modal-close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="gdrive-modal-header-desc">
+          <span>専用フォルダー: <code>Dual Hub 思考セッション</code></span>
+          <button id="btn-refresh-gdrive-list" class="btn btn-sm btn-ghost" title="一覧を再読込"><i class="fa-solid fa-arrows-rotate"></i> 更新</button>
+        </div>
+        <!-- セッション一覧リスト -->
+        <div id="gdrive-file-list" class="gdrive-file-list">
+          <div class="gdrive-loading-state">
+            <div class="loading-spinner"></div>
+            <span>Googleドライブの相談を読み込み中...</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer gdrive-modal-footer">
+        <button id="btn-gdrive-manual-file" class="btn btn-sm btn-outline" title="端末内のMarkdownファイルから直接読み込む">
+          <i class="fa-solid fa-file-import"></i> 端末ファイルを選択
+        </button>
+        <button id="btn-close-gdrive-session" class="btn btn-primary">閉じる</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 操作ガイドモーダル -->
   <div id="guide-modal" class="modal-backdrop" style="display: none;">
     <div class="modal-dialog guide-modal-dialog">
@@ -239,25 +283,25 @@
         <button id="btn-close-guide" class="modal-close-btn">&times;</button>
       </div>
       <div class="modal-body markdown-body">
-        <h4>■ Dual Hub v1.1.0 のコンセプト</h4>
-        <p>右側の「壁打ちチャット」で自由にディスカッションし、左側の「思考キャンバス」が論点整理と意思決定ロードマップを完全自動で見える化する知的生産スタジオです。</p>
+        <h4>■ Dual Hub v1.1.0 の新コンセプト</h4>
+        <p>思考を広げる「壁打ちチャット」と、意思決定の道筋・比較表を完全自動で整理する「思考キャンバス」が融合した知的生産コックピットです。</p>
         
-        <h4>■ 3大ラグジュアリースタイル</h4>
+        <h4>■ Googleドライブ完全自動同期</h4>
+        <p>「設定」にGoogleクライアントIDを登録することで、専用フォルダー「<code>Dual Hub 思考セッション</code>」へ自動保存・読み込みが可能になります。手作業でのフォルダー作成や移動は一切不要で、PCとスマホ（Android）間で過去の相談が自動同期されます。</p>
+
+        <h4>■ 3大差別化デザインテーマ</h4>
         <ul>
-          <li><strong>👑 インペリアル・ゴールド</strong>: 漆黒（オブシディアン）とシャンパンゴールドの最高峰ラグジュアリー。</li>
-          <li><strong>🌌 サイバー・オーロラ</strong>: 深宇宙ネイビーとネオンパープル・シアンの知的コックピット。</li>
-          <li><strong>⚡ チタニウム・プラチナ</strong>: スモーキーグレーと洗練のプラチナシルバーの上品ミニマル。</li>
+          <li><strong>👑 インペリアル・ダーク</strong>: 漆黒（オブシディアン）とシャンパンゴールドの最高峰ラグジュアリー。</li>
+          <li><strong>☀️ クリスタル・ライト</strong>: 清潔な白磁ホワイトとサファイアブルーの超高コントラスト昼間モード。</li>
+          <li><strong>🎨 ネオ・ポップ</strong>: 鮮やかなコーラルピンクとターコイズの遊び心あふれる高彩度モダン。</li>
         </ul>
 
-        <h4>■ 3段階の思考スタンス</h4>
+        <h4>■ 思考スタンス切り替え</h4>
         <ul>
-          <li><strong>🚀 ひらめき・発想</strong>: 常識にとらわれない大胆でクリエイティブな仮説・比喩・アイディアを展開します。</li>
-          <li><strong>⚖️ 標準バランス</strong>: 柔軟性と論理的整合性のバランスを保ち、知的で建設的な壁打ちを行います。</li>
-          <li><strong>🎯 厳密・検証</strong>: 推測を排し客観的事実とGoogle検索の一次情報に基づき論理を厳格に精査します。</li>
+          <li><strong>🚀 ひらめき・発想</strong>: 常識にとらわれない大胆でクリエイティブな仮説・アイディアを展開。</li>
+          <li><strong>⚖️ 標準バランス</strong>: 柔軟性と論理的整合性のバランスを保ち、建設的な壁打ちを展開。</li>
+          <li><strong>🎯 厳密・検証</strong>: Google最新Web検索と一次情報に基づき、客観的事実のみを厳格に精査。</li>
         </ul>
-
-        <h4>■ Googleドライブ・端末へのセッション保存（自動タイトル付与）</h4>
-        <p>「一括保存」を押すと、AIが会話内容から20文字程度の要約タイトルを自動生成し、日時を付与して保存します。AndroidスマホではGoogleドライブ保存メニューが立ち上がり、PCとスマホの双方で過去の相談が美しくストックされます。</p>
       </div>
       <div class="modal-footer">
         <button id="btn-ok-guide" class="btn btn-primary">閉じる</button>
@@ -265,7 +309,7 @@
     </div>
   </div>
 
-  <!-- APIキー・システム設定モーダル -->
+  <!-- APIキー ＆ Google OAuth設定モーダル -->
   <div id="settings-modal" class="modal-backdrop" style="display: none;">
     <div class="modal-dialog">
       <div class="modal-header">
@@ -273,18 +317,39 @@
         <button id="btn-close-settings" class="modal-close-btn">&times;</button>
       </div>
       <div class="modal-body">
+        <!-- Gemini APIキー -->
         <div class="form-group">
           <label for="api-key-input" class="form-label">Gemini APIキー</label>
           <div class="input-with-button">
             <input type="password" id="api-key-input" class="form-input" placeholder="AIzaSy...">
             <button id="btn-toggle-key-visibility" class="btn-sub-action" title="キーの表示/非表示"><i class="fa-regular fa-eye"></i></button>
           </div>
-          <p class="form-hint">※APIキーはお使いのブラウザ内（LocalStorage）にのみ安全に暗号・保存され、外部サーバーには一切送信されません。</p>
+          <p class="form-hint">※ブラウザ内（LocalStorage）にのみ安全に保存されます。</p>
+        </div>
+
+        <hr class="form-divider">
+
+        <!-- Google Drive API 設定 -->
+        <div class="form-group">
+          <label for="google-client-id-input" class="form-label">
+            <i class="fa-brands fa-google-drive"></i> Google OAuth クライアントID（自動同期用）
+          </label>
+          <input type="text" id="google-client-id-input" class="form-input" placeholder="xxxxx-xxxxxxxx.apps.googleusercontent.com">
+          <p class="form-hint">Google Cloud Consoleで発行したOAuth 2.0 WebクライアントIDを入力してください（スコープ：drive.file の安全権限）。</p>
+          <div class="gdrive-auth-action-box">
+            <button id="btn-gdrive-connect" class="btn btn-sm btn-outline">
+              <i class="fa-brands fa-google"></i> Googleアカウントで接続
+            </button>
+            <button id="btn-gdrive-disconnect" class="btn btn-sm btn-ghost text-danger" style="display: none;">
+              切断・ログアウト
+            </button>
+            <span id="gdrive-auth-status-text" class="gdrive-auth-badge unlinked">未連携</span>
+          </div>
         </div>
       </div>
       <div class="modal-footer">
         <button id="btn-cancel-settings" class="btn btn-outline">キャンセル</button>
-        <button id="btn-save-settings" class="btn btn-primary">保存して適用</button>
+        <button id="btn-save-settings" class="btn btn-primary">設定を保存</button>
       </div>
     </div>
   </div>
