@@ -1,8 +1,9 @@
-// [稼働Ver 作業版 Rev.20] v1.1.0：ラグジュアリー3大テーマ対応、タイトル自動要約ファイル命名（Googleドライブ本棚運用）、スマホWeb Share共有連携、キャンバス直接編集コード撤廃と完全自動ダッシュボード一本化
+// [稼働Ver 作業版 Rev.21] v1.1.0 正式版：Google Drive API (v3) 完全自動同期エンジン、専用フォルダ（Dual Hub 思考セッション）ダイレクト保存＆一覧復元、ヘッダーアイコンポップオーバー制御、3大差別化テーマ対応
 
 const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
 const FALLBACK_MODEL = 'gemini-flash-lite-latest';
 const STORAGE_KEY_API = 'gemini_dual_hub_api_key';
+const STORAGE_KEY_GOOGLE_CLIENT_ID = 'gemini_dual_hub_google_client_id';
 const STORAGE_KEY_CANVAS = 'gemini_dual_hub_canvas_data';
 const STORAGE_KEY_CHAT = 'gemini_dual_hub_chat_history';
 const STORAGE_KEY_THEME = 'gemini_dual_hub_theme';
@@ -15,8 +16,12 @@ const MIN_REQUEST_INTERVAL_MS = 4000; // 429防止用最低インターバル4�
 const BASE_FLOOR_YEAR = 2026;
 const BASE_FLOOR_MONTH = 11;
 
-// 3大ラグジュアリーテーマ定義
-const THEMES = ['imperial', 'aurora', 'titanium'];
+// 3大完全差別化テーマ
+const THEMES = ['imperial', 'luminous', 'pop'];
+
+// Google Drive API 定数
+const GDRIVE_FOLDER_NAME = 'Dual Hub 思考セッション';
+const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
 // 3段階思考スタンス定義
 const THINKING_MODES = {
@@ -46,14 +51,18 @@ const state = {
   currentFontSize: 'md',
   thinkingMode: 'balanced',
   apiKey: '',
+  googleClientId: '',
+  googleAccessToken: '',
+  googleTokenClient: null,
+  googleDriveFolderId: null,
   chatHistory: [],
   canvasMarkdown: '',
   canvasBackupSnapshot: '',
   isCanvasAutoSync: false,
   isSearchGroundingActive: false,
   isRecordingVoice: false,
-  isStoppingVoice: false, // 音声停止・フラッシュ待機中フラグ
-  voiceStopResolver: null, // 音声完全終了待機用Resolver
+  isStoppingVoice: false,
+  voiceStopResolver: null,
   isBusy: false,
   lastRequestTime: 0,
   recognitionInstance: null,
@@ -64,13 +73,20 @@ const state = {
 
 // DOM要素参照
 const DOM = {
-  // ヘッダー・統合ステータス・文字サイズ・テーマ
-  selectTheme: document.getElementById('select-theme'),
-  selectFontSize: document.getElementById('select-font-size'),
+  // ヘッダー ＆ ブランド
+  brandUnit: document.getElementById('brand-unit'),
   unifiedStatusBox: document.getElementById('unified-status-box'),
   statusPulseDot: document.getElementById('status-pulse-dot'),
   statusIcon: document.getElementById('status-icon'),
   statusText: document.getElementById('status-text'),
+  
+  // ヘッダー ポップオーバー群
+  btnPopoverFontSize: document.getElementById('btn-popover-fontsize'),
+  popoverFontSizeMenu: document.getElementById('popover-fontsize-menu'),
+  btnPopoverTheme: document.getElementById('btn-popover-theme'),
+  popoverThemeMenu: document.getElementById('popover-theme-menu'),
+  btnGdriveStatus: document.getElementById('btn-gdrive-status'),
+  
   btnOpenGuide: document.getElementById('btn-open-guide'),
   btnOpenSettings: document.getElementById('btn-open-settings'),
   btnDownloadAll: document.getElementById('btn-download-all'),
@@ -82,6 +98,14 @@ const DOM = {
   tabBtnChat: document.getElementById('tab-btn-chat'),
   panelCanvas: document.getElementById('panel-canvas'),
   panelChat: document.getElementById('panel-chat'),
+
+  // Googleドライブ 過去相談一覧モーダル
+  gdriveSessionModal: document.getElementById('gdrive-session-modal'),
+  btnCloseGdriveModal: document.getElementById('btn-close-gdrive-modal'),
+  btnCloseGdriveSession: document.getElementById('btn-close-gdrive-session'),
+  btnRefreshGdriveList: document.getElementById('btn-refresh-gdrive-list'),
+  btnGdriveManualFile: document.getElementById('btn-gdrive-manual-file'),
+  gdriveFileList: document.getElementById('gdrive-file-list'),
 
   // ガイドモーダル
   guideModal: document.getElementById('guide-modal'),
@@ -95,13 +119,17 @@ const DOM = {
   btnSaveSettings: document.getElementById('btn-save-settings'),
   apiKeyInput: document.getElementById('api-key-input'),
   btnToggleKeyVisibility: document.getElementById('btn-toggle-key-visibility'),
+  googleClientIdInput: document.getElementById('google-client-id-input'),
+  btnGdriveConnect: document.getElementById('btn-gdrive-connect'),
+  btnGdriveDisconnect: document.getElementById('btn-gdrive-disconnect'),
+  gdriveAuthStatusText: document.getElementById('gdrive-auth-status-text'),
 
   // 図解拡大モーダル
   diagramZoomModal: document.getElementById('diagram-zoom-modal'),
   btnCloseZoom: document.getElementById('btn-close-zoom'),
   diagramZoomBody: document.getElementById('diagram-zoom-body'),
 
-  // 思考キャンバス（完全自動ダッシュボード）
+  // 思考キャンバス
   toggleCanvasAuto: document.getElementById('toggle-canvas-auto'),
   btnUpdateCanvas: document.getElementById('btn-update-canvas'),
   btnCopyCanvas: document.getElementById('btn-copy-canvas'),
@@ -138,6 +166,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initMermaid();
   loadStoredSettings();
   initEventListeners();
+  initGoogleAuth();
   initSpeechRecognition();
   await renderCanvas();
   await renderChatHistory();
@@ -145,12 +174,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateReadyStatus();
 });
 
-// Mermaid.js 公式非破壊初期化（安全な標準テーマ適用＆文字潰れ・文字切れ防止）
+// Mermaid.js 公式非破壊初期化
 function initMermaid() {
   if (typeof mermaid !== 'undefined') {
     mermaid.initialize({
       startOnLoad: false,
-      theme: 'dark',
+      theme: state.currentTheme === 'luminous' ? 'neutral' : 'dark',
       securityLevel: 'loose',
       fontFamily: 'Inter, Noto Sans JP, sans-serif',
       fontSize: 14,
@@ -160,44 +189,49 @@ function initMermaid() {
         nodeSpacing: 45,
         rankSpacing: 45,
         curve: 'basis',
-        padding: 24 /* 3〜4行テキスト時の縦方向クリップ完全防止 */
+        padding: 24
       },
       suppressErrorRendering: true
     });
   }
 }
 
-// テーマ切り替え処理（3大ラグジュアリースタイル）
+// テーマ切り替え処理（3大完全差別化テーマ）
 function applyTheme(themeName) {
-  // 既存テーマ名の互換マッピング
   if (themeName === 'dark') themeName = 'imperial';
-  if (themeName === 'pop') themeName = 'aurora';
-  if (themeName === 'light') themeName = 'titanium';
-
+  if (themeName === 'light') themeName = 'luminous';
   if (!THEMES.includes(themeName)) themeName = 'imperial';
 
   state.currentTheme = themeName;
   updateBodyClasses();
-  if (DOM.selectTheme) {
-    DOM.selectTheme.value = themeName;
-  }
   localStorage.setItem(STORAGE_KEY_THEME, themeName);
+
+  // ポップオーバーメニューのactive更新
+  if (DOM.popoverThemeMenu) {
+    DOM.popoverThemeMenu.querySelectorAll('.popover-item').forEach(item => {
+      item.classList.toggle('active', item.getAttribute('data-value') === themeName);
+    });
+  }
+
   initMermaid();
   renderCanvas();
 }
 
-// 文字サイズ切り替え処理（UI崩れを起こさずコンテンツ文字サイズのみ変更）
+// 文字サイズ切り替え処理
 function applyFontSize(sizeName) {
   if (!['sm', 'md', 'lg', 'xl'].includes(sizeName)) sizeName = 'md';
   state.currentFontSize = sizeName;
   updateBodyClasses();
-  if (DOM.selectFontSize) {
-    DOM.selectFontSize.value = sizeName;
-  }
   localStorage.setItem(STORAGE_KEY_FONT_SIZE, sizeName);
+
+  if (DOM.popoverFontSizeMenu) {
+    DOM.popoverFontSizeMenu.querySelectorAll('.popover-item').forEach(item => {
+      item.classList.toggle('active', item.getAttribute('data-value') === sizeName);
+    });
+  }
 }
 
-// bodyクラスの一括同期ヘルパー（テーマと文字サイズを両立）
+// bodyクラスの一括同期ヘルパー
 function updateBodyClasses() {
   document.body.className = `theme-${state.currentTheme} font-size-${state.currentFontSize}`;
 }
@@ -221,26 +255,13 @@ function applyThinkingMode(mode) {
 // ストレージ読み込み
 function loadStoredSettings() {
   const savedTheme = localStorage.getItem(STORAGE_KEY_THEME);
-  if (savedTheme) {
-    applyTheme(savedTheme);
-  } else {
-    applyTheme('imperial');
-  }
+  applyTheme(savedTheme || 'imperial');
 
   const savedFontSize = localStorage.getItem(STORAGE_KEY_FONT_SIZE);
-  if (savedFontSize && ['sm', 'md', 'lg', 'xl'].includes(savedFontSize)) {
-    state.currentFontSize = savedFontSize;
-  } else {
-    state.currentFontSize = 'md';
-  }
-  applyFontSize(state.currentFontSize);
+  applyFontSize(savedFontSize || 'md');
 
   const savedMode = localStorage.getItem(STORAGE_KEY_THINKING_MODE);
-  if (savedMode && THINKING_MODES[savedMode]) {
-    applyThinkingMode(savedMode);
-  } else {
-    applyThinkingMode('balanced');
-  }
+  applyThinkingMode(savedMode || 'balanced');
 
   const savedKey = localStorage.getItem(STORAGE_KEY_API);
   if (savedKey) {
@@ -250,12 +271,14 @@ function loadStoredSettings() {
     openSettingsModal();
   }
 
-  const savedCanvas = localStorage.getItem(STORAGE_KEY_CANVAS);
-  if (savedCanvas) {
-    state.canvasMarkdown = savedCanvas;
-  } else {
-    state.canvasMarkdown = DEFAULT_CANVAS_TEMPLATE;
+  const savedGClientId = localStorage.getItem(STORAGE_KEY_GOOGLE_CLIENT_ID);
+  if (savedGClientId) {
+    state.googleClientId = savedGClientId;
+    DOM.googleClientIdInput.value = savedGClientId;
   }
+
+  const savedCanvas = localStorage.getItem(STORAGE_KEY_CANVAS);
+  state.canvasMarkdown = savedCanvas || DEFAULT_CANVAS_TEMPLATE;
 
   const savedHistory = localStorage.getItem(STORAGE_KEY_CHAT);
   if (savedHistory) {
@@ -272,28 +295,72 @@ function loadStoredSettings() {
 
 // イベントリスナー登録
 function initEventListeners() {
+  // ヘッダー ポップオーバー開閉
+  DOM.btnPopoverFontSize.addEventListener('click', (e) => {
+    e.stopPropagation();
+    DOM.popoverThemeMenu.style.display = 'none';
+    const isOpen = DOM.popoverFontSizeMenu.style.display === 'flex';
+    DOM.popoverFontSizeMenu.style.display = isOpen ? 'none' : 'flex';
+  });
+
+  DOM.btnPopoverTheme.addEventListener('click', (e) => {
+    e.stopPropagation();
+    DOM.popoverFontSizeMenu.style.display = 'none';
+    const isOpen = DOM.popoverThemeMenu.style.display === 'flex';
+    DOM.popoverThemeMenu.style.display = isOpen ? 'none' : 'flex';
+  });
+
+  // ポップオーバーアイテム選択
+  DOM.popoverFontSizeMenu.querySelectorAll('.popover-item').forEach(item => {
+    item.addEventListener('click', () => {
+      applyFontSize(item.getAttribute('data-value'));
+      DOM.popoverFontSizeMenu.style.display = 'none';
+      setUnifiedStatus('info', `文字サイズを「${item.textContent.trim()}」に変更`, 'fa-font', 2);
+    });
+  });
+
+  DOM.popoverThemeMenu.querySelectorAll('.popover-item').forEach(item => {
+    item.addEventListener('click', () => {
+      applyTheme(item.getAttribute('data-value'));
+      DOM.popoverThemeMenu.style.display = 'none';
+      setUnifiedStatus('info', `テーマを「${item.textContent.trim()}」に変更`, 'fa-palette', 3);
+    });
+  });
+
+  // 画面クリックでポップオーバーを閉じる
+  document.addEventListener('click', () => {
+    DOM.popoverFontSizeMenu.style.display = 'none';
+    DOM.popoverThemeMenu.style.display = 'none';
+  });
+
+  // Googleドライブステータスボタン
+  DOM.btnGdriveStatus.addEventListener('click', () => {
+    if (!state.googleAccessToken) {
+      openSettingsModal();
+    } else {
+      openGoogleDriveSessionModal();
+    }
+  });
+
+  // 保存・読み込みアクション
   DOM.btnDownloadAll.addEventListener('click', downloadAllSessionAsMarkdown);
-  DOM.btnRestoreSession.addEventListener('click', () => DOM.fileRestoreInput.click());
+  DOM.btnRestoreSession.addEventListener('click', handleRestoreSessionAction);
   DOM.fileRestoreInput.addEventListener('change', handleRestoreFileSelect);
 
-  // 文字サイズスケーラー変更
-  if (DOM.selectFontSize) {
-    DOM.selectFontSize.addEventListener('change', (e) => {
-      applyFontSize(e.target.value);
-      setUnifiedStatus('info', `文字サイズを「${e.target.selectedOptions[0].text}」に変更`, 'fa-font', 3);
-    });
-  }
+  // Googleドライブ相談一覧モーダル
+  DOM.btnCloseGdriveModal.addEventListener('click', closeGoogleDriveSessionModal);
+  DOM.btnCloseGdriveSession.addEventListener('click', closeGoogleDriveSessionModal);
+  DOM.btnRefreshGdriveList.addEventListener('click', renderGoogleDriveFileList);
+  DOM.btnGdriveManualFile.addEventListener('click', () => {
+    closeGoogleDriveSessionModal();
+    DOM.fileRestoreInput.click();
+  });
 
   // モバイル用タブ切り替え
   if (DOM.tabBtnCanvas && DOM.tabBtnChat) {
     DOM.tabBtnCanvas.addEventListener('click', () => switchMobilePanel('canvas'));
     DOM.tabBtnChat.addEventListener('click', () => switchMobilePanel('chat'));
   }
-
-  DOM.selectTheme.addEventListener('change', (e) => {
-    applyTheme(e.target.value);
-    setUnifiedStatus('info', `テーマを「${e.target.selectedOptions[0].text}」に変更`, 'fa-palette', 3);
-  });
 
   DOM.selectThinkingMode.addEventListener('change', (e) => {
     applyThinkingMode(e.target.value);
@@ -308,7 +375,10 @@ function initEventListeners() {
     if (e.target === DOM.diagramZoomModal) closeDiagramZoomModal();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeDiagramZoomModal();
+    if (e.key === 'Escape') {
+      closeDiagramZoomModal();
+      closeGoogleDriveSessionModal();
+    }
   });
 
   DOM.btnOpenSettings.addEventListener('click', openSettingsModal);
@@ -316,6 +386,9 @@ function initEventListeners() {
   DOM.btnCancelSettings.addEventListener('click', closeSettingsModal);
   DOM.btnSaveSettings.addEventListener('click', saveSettings);
   DOM.btnToggleKeyVisibility.addEventListener('click', toggleKeyVisibility);
+
+  DOM.btnGdriveConnect.addEventListener('click', handleGoogleConnect);
+  DOM.btnGdriveDisconnect.addEventListener('click', handleGoogleDisconnect);
 
   DOM.toggleCanvasAuto.addEventListener('change', (e) => {
     state.isCanvasAutoSync = e.target.checked;
@@ -352,8 +425,7 @@ function initEventListeners() {
   DOM.quickChips.forEach(chip => {
     chip.addEventListener('click', () => {
       if (state.isBusy) return;
-      const action = chip.getAttribute('data-action');
-      applyQuickChipAction(action);
+      applyQuickChipAction(chip.getAttribute('data-action'));
     });
   });
 
@@ -389,7 +461,7 @@ function switchMobilePanel(panelName) {
   }
 }
 
-// 過去逆戻り防止付き基準年月の動的算出（2026年11月を下限ガード）
+// 過去逆戻り防止付き基準年月の動的算出（2026年11月下限ガード）
 function getDynamicReferenceYearMonth() {
   const now = new Date();
   const curYear = now.getFullYear();
@@ -528,6 +600,8 @@ async function ensureRateLimitInterval() {
 // 設定モーダル
 function openSettingsModal() {
   DOM.apiKeyInput.value = state.apiKey;
+  DOM.googleClientIdInput.value = state.googleClientId;
+  updateGoogleDriveUI();
   DOM.settingsModal.style.display = 'flex';
 }
 
@@ -543,14 +617,492 @@ function toggleKeyVisibility() {
 
 function saveSettings() {
   const key = DOM.apiKeyInput.value.trim();
+  const gClientId = DOM.googleClientIdInput.value.trim();
+
   if (!key) {
-    alert('APIキーを入力してください。');
+    alert('Gemini APIキーを入力してください。');
     return;
   }
   state.apiKey = key;
   localStorage.setItem(STORAGE_KEY_API, key);
+
+  if (gClientId !== state.googleClientId) {
+    state.googleClientId = gClientId;
+    localStorage.setItem(STORAGE_KEY_GOOGLE_CLIENT_ID, gClientId);
+    initGoogleAuth();
+  }
+
   closeSettingsModal();
-  setUnifiedStatus('ready', 'APIキーを保存しました', 'fa-circle-check', 4);
+  setUnifiedStatus('ready', '設定を保存しました', 'fa-circle-check', 4);
+}
+
+// ==========================================================================
+// Google Drive API (v3) 完全自動同期エンジン
+// ==========================================================================
+
+function initGoogleAuth() {
+  if (!state.googleClientId || typeof google === 'undefined' || !google.accounts?.oauth2) {
+    updateGoogleDriveUI();
+    return;
+  }
+
+  try {
+    state.googleTokenClient = google.accounts.oauth2.initTokenClient({
+      client_id: state.googleClientId,
+      scope: GDRIVE_SCOPE,
+      callback: async (tokenResponse) => {
+        if (tokenResponse && tokenResponse.access_token) {
+          state.googleAccessToken = tokenResponse.access_token;
+          updateGoogleDriveUI();
+          setUnifiedStatus('ready', 'Googleドライブに接続しました', 'fa-cloud-arrow-up', 4);
+          await ensureGoogleDriveFolder();
+        }
+      }
+    });
+  } catch (err) {
+    console.warn('Google tokenClient init notice:', err);
+  }
+  updateGoogleDriveUI();
+}
+
+function handleGoogleConnect() {
+  if (!state.googleClientId) {
+    alert('先にGoogleクライアントIDを入力してください。');
+    return;
+  }
+  if (!state.googleTokenClient) {
+    initGoogleAuth();
+  }
+  if (state.googleTokenClient) {
+    state.googleTokenClient.requestAccessToken({ prompt: 'consent' });
+  } else {
+    alert('Google Identity Servicesの読み込み中またはクライアントIDが無効です。');
+  }
+}
+
+function handleGoogleDisconnect() {
+  if (state.googleAccessToken && google.accounts?.oauth2) {
+    google.accounts.oauth2.revoke(state.googleAccessToken, () => {});
+  }
+  state.googleAccessToken = '';
+  state.googleDriveFolderId = null;
+  updateGoogleDriveUI();
+  setUnifiedStatus('info', 'Googleドライブを切断しました', 'fa-link-slash', 3);
+}
+
+function updateGoogleDriveUI() {
+  const isLinked = !!state.googleAccessToken;
+
+  if (DOM.btnGdriveStatus) {
+    DOM.btnGdriveStatus.classList.toggle('connected', isLinked);
+    DOM.btnGdriveStatus.title = isLinked ? 'Googleドライブ接続中（過去相談一覧を開く）' : 'Googleドライブ未連携（クリックして設定）';
+  }
+
+  if (DOM.gdriveAuthStatusText) {
+    DOM.gdriveAuthStatusText.className = `gdrive-auth-badge ${isLinked ? 'linked' : 'unlinked'}`;
+    DOM.gdriveAuthStatusText.textContent = isLinked ? '接続中' : '未連携';
+  }
+
+  if (DOM.btnGdriveConnect && DOM.btnGdriveDisconnect) {
+    DOM.btnGdriveConnect.style.display = isLinked ? 'none' : 'inline-flex';
+    DOM.btnGdriveDisconnect.style.display = isLinked ? 'inline-flex' : 'none';
+  }
+}
+
+// 専用フォルダー「Dual Hub 思考セッション」の検出または自動作成
+async function ensureGoogleDriveFolder() {
+  if (!state.googleAccessToken) return null;
+  if (state.googleDriveFolderId) return state.googleDriveFolderId;
+
+  try {
+    const q = `name = '${GDRIVE_FOLDER_NAME}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`;
+    const searchRes = await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=files(id,name)`, {
+      headers: { Authorization: `Bearer ${state.googleAccessToken}` }
+    });
+    const searchData = await searchRes.json();
+
+    if (searchData.files && searchData.files.length > 0) {
+      state.googleDriveFolderId = searchData.files[0].id;
+      return state.googleDriveFolderId;
+    }
+
+    // なければ新規自動作成
+    const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${state.googleAccessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        name: GDRIVE_FOLDER_NAME,
+        mimeType: 'application/vnd.google-apps.folder'
+      })
+    });
+    const folderData = await createRes.json();
+    state.googleDriveFolderId = folderData.id;
+    return state.googleDriveFolderId;
+  } catch (err) {
+    console.error('ensureGoogleDriveFolder failed:', err);
+    return null;
+  }
+}
+
+// Googleドライブへダイレクト保存（マルチパートアップロード）
+async function saveToGoogleDriveDirect(fileName, markdownContent) {
+  const folderId = await ensureGoogleDriveFolder();
+  if (!folderId) throw new Error('専用フォルダーへのアクセスが確立できませんでした。');
+
+  const metadata = {
+    name: fileName,
+    mimeType: 'text/markdown',
+    parents: [folderId]
+  };
+
+  const boundary = '-------314159265358979323846';
+  const delimiter = `\r\n--${boundary}\r\n`;
+  const closeDelimiter = `\r\n--${boundary}--`;
+
+  const multipartRequestBody =
+    delimiter +
+    'Content-Type: application/json; charset=UTF-8\r\n\r\n' +
+    JSON.stringify(metadata) +
+    delimiter +
+    'Content-Type: text/markdown; charset=UTF-8\r\n\r\n' +
+    markdownContent +
+    closeDelimiter;
+
+  const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${state.googleAccessToken}`,
+      'Content-Type': `multipart/related; boundary=${boundary}`
+    },
+    body: multipartRequestBody
+  });
+
+  if (!res.ok) {
+    const errData = await res.json().catch(() => ({}));
+    throw new Error(errData.error?.message || `HTTP ${res.status}`);
+  }
+
+  return await res.json();
+}
+
+// Googleドライブから過去相談一覧を取得
+async function listGoogleDriveSessions() {
+  const folderId = await ensureGoogleDriveFolder();
+  if (!folderId) return [];
+
+  const q = `'${folderId}' in parents and mimeType != 'application/vnd.google-apps.folder' and trashed = false`;
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&orderBy=name desc&fields=files(id,name,modifiedTime)`, {
+    headers: { Authorization: `Bearer ${state.googleAccessToken}` }
+  });
+
+  if (!res.ok) throw new Error(`Googleドライブからの一覧取得に失敗しました (HTTP ${res.status})`);
+  const data = await res.json();
+  return data.files || [];
+}
+
+// Googleドライブ上のファイルを読み込み
+async function loadFileFromGoogleDrive(fileId) {
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+    headers: { Authorization: `Bearer ${state.googleAccessToken}` }
+  });
+  if (!res.ok) throw new Error('ファイルの取得に失敗しました。');
+  return await res.text();
+}
+
+// Googleドライブ上のファイルを削除
+async function deleteFileFromGoogleDrive(fileId) {
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${state.googleAccessToken}` }
+  });
+  if (!res.ok) throw new Error('ファイルの削除に失敗しました。');
+}
+
+// Googleドライブ相談一覧モーダルの表示・描画
+async function openGoogleDriveSessionModal() {
+  DOM.gdriveSessionModal.style.display = 'flex';
+  await renderGoogleDriveFileList();
+}
+
+function closeGoogleDriveSessionModal() {
+  DOM.gdriveSessionModal.style.display = 'none';
+}
+
+async function renderGoogleDriveFileList() {
+  DOM.gdriveFileList.innerHTML = `
+    <div class="gdrive-loading-state">
+      <div class="loading-spinner"></div>
+      <span>Googleドライブから相談一覧を読み込み中...</span>
+    </div>`;
+
+  try {
+    const files = await listGoogleDriveSessions();
+
+    if (files.length === 0) {
+      DOM.gdriveFileList.innerHTML = `
+        <div class="gdrive-empty-state">
+          <i class="fa-solid fa-folder-open" style="font-size: 2rem; opacity: 0.5;"></i>
+          <span>まだGoogleドライブに保存された相談はありません。</span>
+        </div>`;
+      return;
+    }
+
+    DOM.gdriveFileList.innerHTML = '';
+    files.forEach(file => {
+      const row = document.createElement('div');
+      row.className = 'gdrive-file-row';
+
+      const info = document.createElement('div');
+      info.className = 'gdrive-file-info';
+
+      // ファイル名から日時とタイトルを見やすく整形
+      const cleanName = file.name.replace(/\.md$/i, '');
+      const dateMatch = cleanName.match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})_(.*)$/);
+      let displayDate = new Date(file.modifiedTime).toLocaleString('ja-JP');
+      let displayTitle = cleanName;
+
+      if (dateMatch) {
+        displayDate = `${dateMatch[1]}/${dateMatch[2]}/${dateMatch[3]} ${dateMatch[4]}:${dateMatch[5]}`;
+        displayTitle = dateMatch[6];
+      }
+
+      info.innerHTML = `
+        <span class="gdrive-file-title" title="${escapeHtml(file.name)}">${escapeHtml(displayTitle)}</span>
+        <span class="gdrive-file-date"><i class="fa-regular fa-clock"></i> ${displayDate}</span>
+      `;
+
+      const actions = document.createElement('div');
+      actions.className = 'gdrive-file-actions';
+
+      const btnLoad = document.createElement('button');
+      btnLoad.className = 'btn btn-sm btn-primary';
+      btnLoad.innerHTML = '<i class="fa-solid fa-folder-open"></i> 開く';
+      btnLoad.addEventListener('click', async () => {
+        try {
+          setUnifiedStatus('busy', 'Googleドライブから相談を復元中...', 'fa-spinner fa-spin');
+          const content = await loadFileFromGoogleDrive(file.id);
+          await restoreSessionFromMarkdown(content);
+          closeGoogleDriveSessionModal();
+          setUnifiedStatus('ready', `復元完了: ${displayTitle}`, 'fa-circle-check', 4);
+        } catch (err) {
+          alert('復元に失敗しました: ' + err.message);
+          setUnifiedStatus('danger', '復元エラー', 'fa-triangle-exclamation', 4);
+        }
+      });
+
+      const btnDel = document.createElement('button');
+      btnDel.className = 'btn btn-sm btn-ghost text-danger';
+      btnDel.innerHTML = '<i class="fa-solid fa-trash-can"></i>';
+      btnDel.title = 'Googleドライブからこの相談を削除';
+      btnDel.addEventListener('click', async () => {
+        if (!confirm(`「${displayTitle}」をGoogleドライブから削除しますか？`)) return;
+        try {
+          await deleteFileFromGoogleDrive(file.id);
+          row.remove();
+          setUnifiedStatus('info', 'Googleドライブから削除しました', 'fa-trash-can', 3);
+        } catch (err) {
+          alert('削除に失敗しました: ' + err.message);
+        }
+      });
+
+      actions.appendChild(btnLoad);
+      actions.appendChild(btnDel);
+      row.appendChild(info);
+      row.appendChild(actions);
+      DOM.gdriveFileList.appendChild(row);
+    });
+
+  } catch (err) {
+    DOM.gdriveFileList.innerHTML = `
+      <div class="gdrive-empty-state text-danger">
+        <i class="fa-solid fa-triangle-exclamation" style="font-size: 2rem;"></i>
+        <span>通信エラー: ${escapeHtml(err.message)}</span>
+      </div>`;
+  }
+}
+
+// 読み込みボタン押下時の分岐
+function handleRestoreSessionAction() {
+  if (state.googleAccessToken) {
+    openGoogleDriveSessionModal();
+  } else {
+    DOM.fileRestoreInput.click();
+  }
+}
+
+// ==========================================================================
+// プロジェクト保存・復元 ＆ タイトル自動生成
+// ==========================================================================
+
+// 会話内容から20文字程度の要約タイトルを自動生成
+async function generateSessionTitleFromChat() {
+  if (!state.chatHistory || state.chatHistory.length === 0) {
+    return '新規相談セッション';
+  }
+
+  const sampleLog = state.chatHistory.slice(0, 4).map(m => `${m.role === 'user' ? 'ユーザー' : 'AI'}: ${m.text}`).join('\n');
+  const prompt = `以下の会話の主題（相談テーマ）を、日本語で「20文字以内の簡潔なタイトル」として出力してください。
+※ファイル名に使用するため、記号（/ \\ : * ? " < > |）は含めず、タイトル文字列のみを1行で出力してください。
+
+会話ログ:
+${sampleLog}`;
+
+  try {
+    const res = await callGeminiAPI([{ role: 'user', parts: [{ text: prompt }] }], null, false, 0.2);
+    let title = res.text.trim().replace(/[\r\n"'/\\:*?<>|]/g, '').slice(0, 24);
+    return title || '思考セッション';
+  } catch (e) {
+    const firstUserMsg = state.chatHistory.find(m => m.role === 'user');
+    if (firstUserMsg && firstUserMsg.text) {
+      return firstUserMsg.text.slice(0, 18).replace(/[\r\n"'/\\:*?<>|]/g, '').trim() || '思考セッション';
+    }
+    return '思考セッション';
+  }
+}
+
+// 日時フォーマット生成（YYYYMMDD_HHmm）
+function getFormattedDateTimeForFileName() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const hours = String(now.getHours()).padStart(2, '0');
+  const mins = String(now.getMinutes()).padStart(2, '0');
+  return `${year}${month}${day}_${hours}${mins}`;
+}
+
+// セッション一括保存（Googleドライブ自動同期 ＆ 手動フォールバック統合）
+async function downloadAllSessionAsMarkdown() {
+  setUnifiedStatus('busy', '相談タイトルを自動要約中...', 'fa-wand-magic-sparkles fa-spin');
+  setBusyLock(true);
+
+  try {
+    const autoTitle = await generateSessionTitleFromChat();
+    const timePrefix = getFormattedDateTimeForFileName();
+    const defaultFullFileName = `${timePrefix}_${autoTitle}.md`;
+
+    const userFileNameInput = prompt('保存するファイル名（日時_タイトル.md）を確認・編集してください:', defaultFullFileName);
+    if (userFileNameInput === null) {
+      setUnifiedStatus('ready', '保存をキャンセルしました', 'fa-circle-check', 2);
+      return;
+    }
+
+    let finalFileName = userFileNameInput.trim() || defaultFullFileName;
+    if (!finalFileName.endsWith('.md')) finalFileName += '.md';
+    finalFileName = finalFileName.replace(/[\r\n"'/\\:*?<>|]/g, '_');
+
+    const nowIso = new Date().toISOString().replace('T', ' ').slice(0, 19);
+    let bundleMarkdown = `# 相談セッション: ${finalFileName.replace(/\.md$/, '')} (${nowIso})\n\n`;
+    bundleMarkdown += `## 思考キャンバス（論点・結論ボード）\n\n`;
+    bundleMarkdown += `${state.canvasMarkdown}\n\n`;
+    bundleMarkdown += `---\n\n`;
+    bundleMarkdown += `## 壁打ちチャット全履歴\n\n`;
+
+    if (state.chatHistory.length === 0) {
+      bundleMarkdown += `_（チャット履歴はありません）_\n`;
+    } else {
+      state.chatHistory.forEach((msg, idx) => {
+        const sender = msg.role === 'user' ? 'あなた' : 'Gemini';
+        bundleMarkdown += `### #${idx + 1} ${sender}\n\n${msg.text}\n\n`;
+      });
+    }
+
+    // Googleドライブ接続中の場合：専用フォルダーへ全自動ダイレクト保存
+    if (state.googleAccessToken) {
+      setUnifiedStatus('busy', 'Googleドライブへ全自動保存中...', 'fa-cloud-arrow-up fa-spin');
+      await saveToGoogleDriveDirect(finalFileName, bundleMarkdown);
+      setUnifiedStatus('ready', `Googleドライブに保存完了: ${finalFileName}`, 'fa-circle-check', 5);
+      return;
+    }
+
+    // Googleドライブ未接続時：通常の端末ダウンロード
+    const blob = new Blob([bundleMarkdown], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = finalFileName;
+    a.click();
+    URL.revokeObjectURL(a);
+    setUnifiedStatus('ready', `端末に保存完了: ${finalFileName}`, 'fa-circle-down', 4);
+
+  } catch (err) {
+    console.error('Session export error:', err);
+    setUnifiedStatus('danger', `保存エラー: ${err.message}`, 'fa-triangle-exclamation', 4);
+    alert('保存中にエラーが発生しました: ' + err.message);
+  } finally {
+    setBusyLock(false);
+  }
+}
+
+// 端末ローカルファイル（.md）読み戻し・完全復元パーサー
+function handleRestoreFileSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = async (event) => {
+    try {
+      const fileContent = event.target.result;
+      await restoreSessionFromMarkdown(fileContent);
+    } catch (err) {
+      console.error('Session restore failed:', err);
+      alert('ファイルの復元に失敗しました。正しい一括保存ファイル（.md）を選択してください。\n詳細: ' + err.message);
+      setUnifiedStatus('danger', 'ファイル復元エラー', 'fa-triangle-exclamation', 4);
+    } finally {
+      DOM.fileRestoreInput.value = '';
+    }
+  };
+  reader.readAsText(file, 'utf-8');
+}
+
+async function restoreSessionFromMarkdown(content) {
+  const canvasHeader = '## 思考キャンバス（論点・結論ボード）';
+  const chatHeader = '## 壁打ちチャット全履歴';
+  const divider = '---';
+
+  const canvasStartIndex = content.indexOf(canvasHeader);
+  const dividerIndex = content.indexOf(divider, canvasStartIndex);
+
+  if (canvasStartIndex === -1 || dividerIndex === -1) {
+    throw new Error('一括保存ファイルの構造ヘッダーが見つかりません。');
+  }
+
+  const restoredCanvasMarkdown = content.substring(
+    canvasStartIndex + canvasHeader.length,
+    dividerIndex
+  ).trim();
+
+  const chatStartIndex = content.indexOf(chatHeader, dividerIndex);
+  const restoredChatHistory = [];
+
+  if (chatStartIndex !== -1) {
+    const chatSection = content.substring(chatStartIndex + chatHeader.length).trim();
+    const msgRegex = /###\s*#\d+\s+(あなた|Gemini)[\r\n]+([\s\S]*?)(?=(?:###\s*#\d+\s+(?:あなた|Gemini)|$))/gi;
+    let match;
+
+    while ((match = msgRegex.exec(chatSection)) !== null) {
+      const sender = match[1].trim();
+      const text = match[2].trim();
+      restoredChatHistory.push({
+        role: sender === 'あなた' ? 'user' : 'model',
+        text: text
+      });
+    }
+  }
+
+  state.canvasMarkdown = restoredCanvasMarkdown || DEFAULT_CANVAS_TEMPLATE;
+  state.chatHistory = restoredChatHistory;
+
+  localStorage.setItem(STORAGE_KEY_CANVAS, state.canvasMarkdown);
+  localStorage.setItem(STORAGE_KEY_CHAT, JSON.stringify(state.chatHistory));
+
+  await renderCanvas(true);
+  await renderChatHistory();
+
+  setUnifiedStatus('ready', `相談を復元しました（会話: ${restoredChatHistory.length}件）`, 'fa-circle-check', 4);
 }
 
 // クイック指示チップの反映
@@ -730,185 +1282,6 @@ function downloadCanvasAsMarkdown() {
   setUnifiedStatus('ready', 'キャンバスを保存しました', 'fa-circle-down', 3);
 }
 
-// 会話内容から20文字程度の要約タイトルを自動生成するヘルパー
-async function generateSessionTitleFromChat() {
-  if (!state.chatHistory || state.chatHistory.length === 0) {
-    return '新規相談セッション';
-  }
-
-  // 最初の数件の発話からコアのテーマを抽出
-  const sampleLog = state.chatHistory.slice(0, 4).map(m => `${m.role === 'user' ? 'ユーザー' : 'AI'}: ${m.text}`).join('\n');
-  const prompt = `以下の会話の主題（相談テーマ）を、日本語で「20文字以内の簡潔なタイトル」として出力してください。
-※ファイル名に使用するため、記号（/ \\ : * ? " < > |）は含めず、タイトル文字列のみを1行で出力してください。
-
-会話ログ:
-${sampleLog}`;
-
-  try {
-    const res = await callGeminiAPI([{ role: 'user', parts: [{ text: prompt }] }], null, false, 0.2);
-    let title = res.text.trim().replace(/[\r\n"'/\\:*?<>|]/g, '').slice(0, 24);
-    return title || '思考セッション';
-  } catch (e) {
-    console.warn('Title generation fallback:', e);
-    const firstUserMsg = state.chatHistory.find(m => m.role === 'user');
-    if (firstUserMsg && firstUserMsg.text) {
-      return firstUserMsg.text.slice(0, 18).replace(/[\r\n"'/\\:*?<>|]/g, '').trim() || '思考セッション';
-    }
-    return '思考セッション';
-  }
-}
-
-// 日時フォーマット生成（YYYYMMDD_HHmm）
-function getFormattedDateTimeForFileName() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  const hours = String(now.getHours()).padStart(2, '0');
-  const mins = String(now.getMinutes()).padStart(2, '0');
-  return `${year}${month}${day}_${hours}${mins}`;
-}
-
-// プロジェクト一括保存（タイトル自動要約・時系列ファイル命名・スマホ共有連携）
-async function downloadAllSessionAsMarkdown() {
-  setUnifiedStatus('busy', '相談タイトルを自動要約中...', 'fa-wand-magic-sparkles fa-spin');
-  setBusyLock(true);
-
-  try {
-    const autoTitle = await generateSessionTitleFromChat();
-    const userTitle = prompt('保存する相談テーマ（ファイル名）を確認・編集してください:', autoTitle);
-    if (userTitle === null) {
-      setUnifiedStatus('ready', '保存をキャンセルしました', 'fa-circle-check', 2);
-      return;
-    }
-
-    const cleanTitle = (userTitle.trim() || autoTitle).replace(/[\r\n"'/\\:*?<>|]/g, '_');
-    const timePrefix = getFormattedDateTimeForFileName();
-    const fileName = `${timePrefix}_${cleanTitle}.md`;
-
-    const nowIso = new Date().toISOString().replace('T', ' ').slice(0, 19);
-    let bundleMarkdown = `# 相談セッション: ${cleanTitle} (${nowIso})\n\n`;
-    bundleMarkdown += `## 思考キャンバス（論点・結論ボード）\n\n`;
-    bundleMarkdown += `${state.canvasMarkdown}\n\n`;
-    bundleMarkdown += `---\n\n`;
-    bundleMarkdown += `## 壁打ちチャット全履歴\n\n`;
-
-    if (state.chatHistory.length === 0) {
-      bundleMarkdown += `_（チャット履歴はありません）_\n`;
-    } else {
-      state.chatHistory.forEach((msg, idx) => {
-        const sender = msg.role === 'user' ? 'あなた' : 'Gemini';
-        bundleMarkdown += `### #${idx + 1} ${sender}\n\n${msg.text}\n\n`;
-      });
-    }
-
-    const blob = new Blob([bundleMarkdown], { type: 'text/markdown;charset=utf-8' });
-    const file = new File([blob], fileName, { type: 'text/markdown' });
-
-    // スマホ（Android等）のOS標準共有メニュー（Googleドライブ直行）連携
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({
-          files: [file],
-          title: cleanTitle,
-          text: `Dual Hub 思考セッション: ${cleanTitle}`
-        });
-        setUnifiedStatus('ready', 'Googleドライブ等へ共有しました', 'fa-cloud-arrow-up', 4);
-        return;
-      } catch (shareErr) {
-        if (shareErr.name === 'AbortError') {
-          setUnifiedStatus('ready', '共有をキャンセルしました', 'fa-circle-check', 2);
-          return;
-        }
-        console.warn('Web Share failed, fallback to download:', shareErr);
-      }
-    }
-
-    // PCまたはWeb Share非対応環境：通常ダウンロード
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    URL.revokeObjectURL(a);
-    setUnifiedStatus('ready', `保存完了: ${fileName}`, 'fa-circle-down', 4);
-
-  } catch (err) {
-    console.error('Session export error:', err);
-    setUnifiedStatus('danger', `保存エラー: ${err.message}`, 'fa-triangle-exclamation', 4);
-  } finally {
-    setBusyLock(false);
-  }
-}
-
-// 一括保存Markdownファイルの読み戻し・完全復元パーサー
-function handleRestoreFileSelect(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = async (event) => {
-    try {
-      const fileContent = event.target.result;
-      await restoreSessionFromMarkdown(fileContent);
-    } catch (err) {
-      console.error('Session restore failed:', err);
-      alert('ファイルの復元に失敗しました。正しい一括保存ファイル（.md）を選択してください。\n詳細: ' + err.message);
-      setUnifiedStatus('danger', 'ファイル復元エラー', 'fa-triangle-exclamation', 4);
-    } finally {
-      DOM.fileRestoreInput.value = '';
-    }
-  };
-  reader.readAsText(file, 'utf-8');
-}
-
-async function restoreSessionFromMarkdown(content) {
-  const canvasHeader = '## 思考キャンバス（論点・結論ボード）';
-  const chatHeader = '## 壁打ちチャット全履歴';
-  const divider = '---';
-
-  const canvasStartIndex = content.indexOf(canvasHeader);
-  const dividerIndex = content.indexOf(divider, canvasStartIndex);
-
-  if (canvasStartIndex === -1 || dividerIndex === -1) {
-    throw new Error('一括保存ファイルの構造ヘッダーが見つかりません。');
-  }
-
-  const restoredCanvasMarkdown = content.substring(
-    canvasStartIndex + canvasHeader.length,
-    dividerIndex
-  ).trim();
-
-  const chatStartIndex = content.indexOf(chatHeader, dividerIndex);
-  const restoredChatHistory = [];
-
-  if (chatStartIndex !== -1) {
-    const chatSection = content.substring(chatStartIndex + chatHeader.length).trim();
-    const msgRegex = /###\s*#\d+\s+(あなた|Gemini)[\r\n]+([\s\S]*?)(?=(?:###\s*#\d+\s+(?:あなた|Gemini)|$))/gi;
-    let match;
-
-    while ((match = msgRegex.exec(chatSection)) !== null) {
-      const sender = match[1].trim();
-      const text = match[2].trim();
-      restoredChatHistory.push({
-        role: sender === 'あなた' ? 'user' : 'model',
-        text: text
-      });
-    }
-  }
-
-  state.canvasMarkdown = restoredCanvasMarkdown || DEFAULT_CANVAS_TEMPLATE;
-  state.chatHistory = restoredChatHistory;
-
-  localStorage.setItem(STORAGE_KEY_CANVAS, state.canvasMarkdown);
-  localStorage.setItem(STORAGE_KEY_CHAT, JSON.stringify(state.chatHistory));
-
-  await renderCanvas(true);
-  await renderChatHistory();
-
-  setUnifiedStatus('ready', `相談を復元しました（会話: ${restoredChatHistory.length}件）`, 'fa-circle-check', 4);
-}
-
 // キャンバステキスト引用
 let selectedCanvasText = '';
 function handleCanvasTextSelection() {
@@ -934,14 +1307,13 @@ function applyQuoteToChat() {
   DOM.chatInput.focus();
 }
 
-// 添付ファイル処理（画像選択イベント）
+// 添付ファイル処理
 function handleFileSelect(e) {
   const file = e.target.files[0];
   if (!file) return;
   processImageFile(file);
 }
 
-// クリップボード貼り付け処理
 function handlePasteImage(e) {
   const items = (e.clipboardData || e.originalEvent.clipboardData).items;
   for (const item of items) {
@@ -953,7 +1325,6 @@ function handlePasteImage(e) {
   }
 }
 
-// クライアントサイド高速画像最適化（長辺1200px・JPEG品質80%に自動リサイズ・圧縮）
 function compressImageFile(file, maxDimension = 1200, quality = 0.8) {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -1002,7 +1373,6 @@ function compressImageFile(file, maxDimension = 1200, quality = 0.8) {
   });
 }
 
-// 添付画像処理パイプライン
 async function processImageFile(file) {
   if (!file.type.startsWith('image/') && !file.name.match(/\.(jpg|jpeg|png|webp|heic|bmp)$/i)) {
     setUnifiedStatus('warning', '画像（PNG, JPEG, WebP）のみ添付可能です', 'fa-triangle-exclamation', 4);
@@ -1176,7 +1546,7 @@ function autoResizeTextarea() {
   DOM.chatInput.style.height = `${Math.min(DOM.chatInput.scrollHeight, 140)}px`;
 }
 
-// チャット履歴レンダリング（同期ループによる時系列順序の完全保証）
+// チャット履歴レンダリング
 async function renderChatHistory() {
   if (state.chatHistory.length === 0) {
     DOM.chatMessages.innerHTML = `
@@ -1196,7 +1566,7 @@ async function renderChatHistory() {
   DOM.chatMessages.scrollTop = DOM.chatMessages.scrollHeight;
 }
 
-// チャットメッセージ追加（Markdown共通クラス markdown-body を完全付与）
+// チャットメッセージ追加
 async function appendMessageToDOM(role, text, image = null, scroll = true, msgIndex = null) {
   const container = document.createElement('div');
   container.className = `chat-bubble-container ${role}`;
@@ -1279,7 +1649,7 @@ async function handleSendMessage() {
   try {
     localStorage.setItem(STORAGE_KEY_CHAT, JSON.stringify(state.chatHistory));
   } catch (storageErr) {
-    console.warn('LocalStorage save failed (quota exceeded):', storageErr);
+    console.warn('LocalStorage save failed:', storageErr);
   }
 
   setBusyLock(true, state.isSearchGroundingActive ? 'Google検索を交えて思考中...' : 'Geminiが回答を生成中...');
@@ -1537,7 +1907,7 @@ async function callGeminiAPI(contents, systemInstructionText = null, useSearch =
 
     iteration++;
     if (iteration > MAX_AUTO_CONTINUE) {
-      console.warn('Max auto-continue iteration reached. Returning best effort response.');
+      console.warn('Max auto-continue iteration reached.');
       break;
     }
 
@@ -1664,7 +2034,7 @@ async function updateCanvasFromAI(isManual = false) {
           tablesMarkdown = `_（右側のチャットで比較検討が進むと、ここに詳細な比較表が自動的にピン留めされます）_`;
         }
       } catch (tableErr) {
-        console.warn('Fallback table generation failed, defaulting to placeholder:', tableErr);
+        console.warn('Fallback table generation failed:', tableErr);
         tablesMarkdown = `_（右側のチャットで比較検討が進むと、ここに詳細な比較表が自動的にピン留めされます）_`;
       }
     }
