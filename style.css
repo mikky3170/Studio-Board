@@ -1,4 +1,4 @@
-/* [稼働Ver 作業版 Rev.23] v1.1.3 正式版：ツールバー左側統合ステータスレイアウト、100dvh適用、スマホ時ツールバー押し出し防止、全画面表示対応 */
+/* [稼働Ver 作業版 Rev.24] v1.1.4 正式版：保存/読込左側配置、PC中央ステータス/タイトル分離、Mermaid文字欠け防止＆文字サイズ完全固定、拡大モーダルスクロール対応 */
 
 :root {
   --font-family-base: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -7,7 +7,7 @@
   --transition-normal: 0.26s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-lux: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 
-  /* 文字サイズスケーラー変数 */
+  /* 文字サイズスケーラー変数（※Mermaid図解には波及させない） */
   --content-font-size: 0.95rem;
   --bubble-font-size: 0.95rem;
   --content-line-height: 1.75;
@@ -172,7 +172,7 @@ html, body {
 }
 
 /* ==========================================================================
-   ヘッダー（レスポンシブ・アイコンポップオーバー化）
+   ヘッダー（パンチホールカメラ回避 ＆ PC中央ステータス配置）
    ========================================================================== */
 .app-header {
   height: 52px;
@@ -190,10 +190,11 @@ html, body {
   flex-shrink: 0;
 }
 
-/* ブランド統合ユニット（ロゴ＋タイトル＋バージョンが調和） */
+/* 左側：ブランド ＋ 保存・読み込みアクショングループ */
 .header-left {
   display: flex;
   align-items: center;
+  gap: 10px;
   flex-shrink: 0;
 }
 
@@ -239,7 +240,23 @@ html, body {
   line-height: 1.4;
 }
 
-/* 右側操作グループ（アイコン・ポップオーバー化） */
+.header-action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* 中央：PC専用 統合ステータス管理ドック */
+.header-center {
+  flex: 1;
+  max-width: 440px;
+  margin: 0 10px;
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* 右側操作グループ（右詰めアイコン群） */
 .header-right {
   display: flex;
   align-items: center;
@@ -358,13 +375,6 @@ html, body {
   min-width: 160px;
   left: auto;
   right: 0;
-}
-
-.header-action-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: 2px;
 }
 
 /* ==========================================================================
@@ -550,10 +560,10 @@ html, body {
   min-height: 0;
 }
 
-/* パネルヘッダー（左側にステータス、右側にツールバー） */
+/* パネルヘッダー（PCではタイトル、スマホではステータス） */
 .panel-header {
   height: 46px;
-  padding: 0 12px;
+  padding: 0 14px;
   background-color: rgba(255, 255, 255, 0.02);
   border-bottom: 1px solid var(--border-light);
   display: flex;
@@ -571,7 +581,29 @@ html, body {
   overflow: hidden;
 }
 
-/* 統合ステータスドック（ツールバー左側配置） */
+/* PC専用タイトル（堂々と表示） */
+.panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+/* PC/スマホ 表示切り替えルール */
+.pc-only-title {
+  display: flex;
+}
+.mobile-only-status {
+  display: none !important;
+}
+.pc-only-header-center {
+  display: flex;
+}
+
+/* 統合ステータスドック */
 .unified-status-box {
   display: inline-flex;
   align-items: center;
@@ -1070,7 +1102,7 @@ html, body {
 }
 
 /* ==========================================================================
-   Markdown本文 ＆ Mermaid図解スタイル
+   Markdown本文 ＆ Mermaid図解スタイル（文字欠け防止・文字サイズ完全固定）
    ========================================================================== */
 .markdown-body {
   font-size: var(--content-font-size);
@@ -1160,6 +1192,7 @@ html, body {
   padding: 0;
 }
 
+/* Mermaid図解のコンテナ ＆ 文字サイズ完全固定（文字欠け防止ガード） */
 .mermaid-wrapper {
   position: relative;
   margin: 1.4em 0;
@@ -1197,6 +1230,20 @@ html, body {
 .mermaid-container svg {
   max-width: 100%;
   height: auto;
+  overflow: visible !important;
+}
+
+/* 【重要】文字サイズ変更をMermaid図解内部に一切波及させず、下部文字欠けを根絶する強制ルール */
+.mermaid-container svg text,
+.mermaid-container svg tspan,
+.mermaid-container .nodeLabel,
+.mermaid-container .node foreignObject,
+.mermaid-container .node foreignObject div,
+.mermaid-container .node foreignObject span {
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  font-family: var(--font-family-base) !important;
+  overflow: visible !important;
 }
 
 /* ==========================================================================
@@ -1440,36 +1487,54 @@ html, body {
   line-height: 1.5;
 }
 
-/* 特大図解モーダル */
+/* 特大図解モーダル（横向き・情報過多時スムーズスクロール完全対応） */
 .diagram-zoom-backdrop .diagram-zoom-dialog {
-  max-width: 95vw;
-  width: 95vw;
-  max-height: 92vh;
-  height: 92vh;
+  max-width: 96vw;
+  width: 96vw;
+  max-height: 94vh;
+  max-height: 94dvh;
+  height: 94vh;
+  height: 94dvh;
+  display: flex;
+  flex-direction: column;
 }
-.diagram-zoom-body {
-  padding: 24px;
-  overflow: auto;
+.diagram-zoom-header {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border-light);
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+.diagram-zoom-body {
+  flex: 1;
+  padding: 20px;
+  overflow: auto !important; /* 縦横スクロールを強制有効化 */
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  align-items: flex-start;
   justify-content: center;
 }
 .diagram-zoom-body svg {
-  width: 100%;
-  max-width: 100%;
+  max-width: none;
+  width: auto;
+  min-width: 100%;
   height: auto;
 }
 
 /* ==========================================================================
-   モバイル・レスポンシブ（画面幅 768px 以下：100dvh完全防御 ＆ 押し出しゼロ）
+   モバイル・レスポンシブ（画面幅 768px 以下：カメラ回避＆ツールバー連動）
    ========================================================================== */
 @media (max-width: 768px) {
   .app-header {
     padding: 0 8px;
     height: 48px;
+    justify-content: space-between;
   }
   
+  /* 左側：ブランド＋保存・読込がまとまり、中央に余白（カメラ領域）が生まれる */
   .header-left {
+    gap: 6px;
     flex-shrink: 0;
   }
 
@@ -1485,21 +1550,31 @@ html, body {
     font-size: 0.62rem;
     padding: 1px 5px;
   }
+
+  /* 保存・読み込みボタンをカメラに被らない左側に配置 */
+  .header-action-group .btn-text {
+    display: none; /* スマホ時はアイコン化してコンパクト化 */
+  }
+  .header-action-group .btn {
+    padding: 4px 7px;
+  }
+
+  /* PC中央ステータスはスマホ時非表示 */
+  .pc-only-header-center {
+    display: none !important;
+  }
   
+  /* 右側アイコン群は右詰めで配置 */
   .header-right {
     gap: 4px;
     flex-shrink: 0;
-  }
-  
-  .header-right .btn-text {
-    display: none; /* ボタン文字のみ非表示にして32x32pxアイコン化 */
   }
 
   .mobile-tab-bar {
     display: flex;
   }
 
-  /* ワークスペース：ヘッダー(48px) + タブバー(42px) = 90px 引いた高さを100dvhで完全確保 */
+  /* ワークスペース：ヘッダー(48px) + タブバー(42px) = 90px 引いた高さを100dvhで確保 */
   .main-workspace {
     flex-direction: column;
     padding: 6px;
@@ -1518,7 +1593,14 @@ html, body {
     min-height: 0;
   }
 
-  /* パネルヘッダー：左のステータスと右のボタン群の調和 */
+  /* パネルヘッダーの出し分け：スマホ時はタイトルを隠し、左側にステータスを表示 */
+  .pc-only-title {
+    display: none !important;
+  }
+  .mobile-only-status {
+    display: inline-flex !important;
+  }
+
   .panel-header {
     height: 42px;
     padding: 0 8px;
@@ -1536,7 +1618,7 @@ html, body {
   }
 
   .panel-toolbar .toggle-label {
-    display: none; /* スマホ時はトグルラベル文字を省いてスイッチアイコン化 */
+    display: none; /* スマホ時はトグルラベルを隠してスイッチ化 */
   }
 
   .panel-toolbar .btn-sm {
