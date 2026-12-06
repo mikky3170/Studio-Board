@@ -1,10 +1,10 @@
-<!-- [稼働Ver 作業版 Rev.21] 正式版：Google Drive API完全自動同期、ヘッダーアイコンポップオーバー刷新、3大差別化テーマ、Googleドライブ過去相談一覧モーダル実装 -->
+<!-- [稼働Ver 作業版 Rev.23] v1.1.3 正式版：ツールバー左側統合ステータス同期、全画面切替ボタン新設、思考スタンスポップオーバーUI統一、キャンバス重複タイトル廃止 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Dual Hub v1.1.2</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Dual Hub v1.1.3</title>
   
   <!-- FontAwesome & Google Fonts -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -23,27 +23,24 @@
 </head>
 <body class="theme-imperial font-size-md">
 
-  <!-- アプリケーション統合ヘッダー（レスポンシブ・省スペース設計） -->
+  <!-- アプリケーション統合ヘッダー（1行完全固定・レスポンシブ設計） -->
   <header class="app-header">
+    <!-- 左側：ブランドユニット（タイトルの右横にバージョンバッジ配置） -->
     <div class="header-left">
       <div class="brand-unit" id="brand-unit">
         <i class="fa-solid fa-brain-circuit brand-icon"></i>
         <span class="brand-title">Dual Hub</span>
-        <span class="version-badge" id="app-version-badge" title="システム正常稼働中 (最新版)">v1.1.2</span>
-      </div>
-    </div>
-
-    <!-- 中央：統合ステータス管理ドック -->
-    <div class="header-center">
-      <div id="unified-status-box" class="unified-status-box status-ready">
-        <span class="status-pulse-dot" id="status-pulse-dot"></span>
-        <i class="fa-solid fa-circle-check" id="status-icon"></i>
-        <span class="status-text" id="status-text">準備完了</span>
+        <span class="version-badge" id="app-version-badge" title="システム正常稼働中 (v1.1.3)">v1.1.3</span>
       </div>
     </div>
 
     <!-- 右側：各種操作・設定ドック（全アイコン化・ポップオーバーUI） -->
     <div class="header-right">
+      <!-- 全画面（フルスクリーン）切り替えボタン -->
+      <button id="btn-fullscreen" class="header-icon-btn" title="全画面表示の切替">
+        <i class="fa-solid fa-expand" id="icon-fullscreen"></i>
+      </button>
+
       <!-- 文字サイズ切り替えポップオーバーボタン -->
       <div class="header-popover-anchor">
         <button id="btn-popover-fontsize" class="header-icon-btn" title="文字サイズ変更" aria-haspopup="true">
@@ -106,10 +103,14 @@
 
     <!-- 左パネル：思考キャンバス（完全自動ダッシュボード） -->
     <section id="panel-canvas" class="panel panel-left active-panel">
+      <!-- パネルヘッダー：左側に統合ステータス、右側に操作ボタン -->
       <div class="panel-header">
-        <div class="panel-title">
-          <i class="fa-solid fa-compass-drafting text-gradient"></i>
-          <span>思考キャンバス</span>
+        <div class="panel-header-left">
+          <div class="unified-status-box status-ready" title="システム稼働状態">
+            <span class="status-pulse-dot"></span>
+            <i class="fa-solid fa-circle-check status-icon"></i>
+            <span class="status-text">準備完了</span>
+          </div>
         </div>
         <div class="panel-toolbar">
           <label class="toggle-switch" title="チャット送信後に思考キャンバスを自動同期（手動更新推奨）">
@@ -153,20 +154,27 @@
 
     <!-- 右パネル：壁打ちチャット -->
     <section id="panel-chat" class="panel panel-right">
+      <!-- パネルヘッダー：左側に統合ステータス、右側に操作ボタン -->
       <div class="panel-header">
-        <div class="panel-title">
-          <i class="fa-solid fa-comments text-gradient"></i>
-          <span>壁打ちチャット</span>
+        <div class="panel-header-left">
+          <div class="unified-status-box status-ready" title="システム稼働状態">
+            <span class="status-pulse-dot"></span>
+            <i class="fa-solid fa-circle-check status-icon"></i>
+            <span class="status-text">準備完了</span>
+          </div>
         </div>
         <div class="panel-toolbar">
-          <!-- 3段階思考スタンスセレクター -->
-          <div class="header-control-group thinking-mode-group">
-            <label for="select-thinking-mode" class="header-control-label" title="思考スタンス切替"><i class="fa-solid fa-sliders"></i></label>
-            <select id="select-thinking-mode" class="header-select thinking-select" aria-label="思考スタンス">
-              <option value="creative">🚀 ひらめき・発想</option>
-              <option value="balanced" selected>⚖️ 標準バランス</option>
-              <option value="precise">🎯 厳密・検証</option>
-            </select>
+          <!-- 3段階思考スタンス ポップオーバーセレクター（上部バーと統一） -->
+          <div class="header-popover-anchor thinking-popover-anchor">
+            <button id="btn-popover-thinking" class="btn btn-sm btn-outline btn-thinking-selector" title="思考スタンス切替" aria-haspopup="true">
+              <span id="current-thinking-label">⚖️ 標準バランス</span>
+              <i class="fa-solid fa-chevron-down thinking-chevron"></i>
+            </button>
+            <div id="popover-thinking-menu" class="header-popover-menu thinking-popover-menu" style="display: none;">
+              <div class="popover-item" data-value="creative">🚀 ひらめき・発想</div>
+              <div class="popover-item active" data-value="balanced">⚖️ 標準バランス</div>
+              <div class="popover-item" data-value="precise">🎯 厳密・検証</div>
+            </div>
           </div>
 
           <!-- Google検索グラウンディングトグル -->
@@ -220,7 +228,7 @@
         </div>
       </div>
 
-      <!-- チャット入力フッター -->
+      <!-- チャット入力フッター（モバイル下部見切れ防止固定） -->
       <div class="chat-input-footer">
         <div class="input-box-container" id="input-box-container">
           <div class="input-tool-buttons">
@@ -283,7 +291,7 @@
         <button id="btn-close-guide" class="modal-close-btn">&times;</button>
       </div>
       <div class="modal-body markdown-body">
-        <h4>■ Dual Hub v1.1.2 の新コンセプト</h4>
+        <h4>■ Dual Hub v1.1.3 の新コンセプト</h4>
         <p>思考を広げる「壁打ちチャット」と、意思決定の道筋・比較表を完全自動で整理する「思考キャンバス」が融合した知的生産コックピットです。</p>
         
         <h4>■ Googleドライブ完全自動同期</h4>
