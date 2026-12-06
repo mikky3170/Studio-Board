@@ -1,10 +1,10 @@
-<!-- [稼働Ver 作業版 Rev.23] v1.1.3 正式版：ツールバー左側統合ステータス同期、全画面切替ボタン新設、思考スタンスポップオーバーUI統一、キャンバス重複タイトル廃止 -->
+<!-- [稼働Ver 作業版 Rev.24] v1.1.4 正式版：保存/読込の左側配置（カメラ干渉回避）、PC中央ステータス/タイトル完全復元、モバイルツールバー連動ステータス、図解スクロール拡大対応 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Dual Hub v1.1.3</title>
+  <title>Dual Hub v1.1.4</title>
   
   <!-- FontAwesome & Google Fonts -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -23,18 +23,37 @@
 </head>
 <body class="theme-imperial font-size-md">
 
-  <!-- アプリケーション統合ヘッダー（1行完全固定・レスポンシブ設計） -->
+  <!-- アプリケーション統合ヘッダー（パンチホールカメラ回避設計） -->
   <header class="app-header">
-    <!-- 左側：ブランドユニット（タイトルの右横にバージョンバッジ配置） -->
+    <!-- 左側グループ：ブランド ＋ バージョン ＋ 保存/読み込みボタン（中央カメラを避けて左配置） -->
     <div class="header-left">
       <div class="brand-unit" id="brand-unit">
         <i class="fa-solid fa-brain-circuit brand-icon"></i>
         <span class="brand-title">Dual Hub</span>
-        <span class="version-badge" id="app-version-badge" title="システム正常稼働中 (v1.1.3)">v1.1.3</span>
+        <span class="version-badge" id="app-version-badge" title="システム正常稼働中 (v1.1.4)">v1.1.4</span>
+      </div>
+      <!-- セッション保存・復元アクション（スマホ時にカメラに被らないようタイトルの右に配置） -->
+      <div class="header-action-group">
+        <button id="btn-download-all" class="btn btn-sm btn-outline btn-lux-action" title="Googleドライブ（または端末）へ自動タイトル付与で一括保存">
+          <i class="fa-solid fa-cloud-arrow-down"></i> <span class="btn-text">保存</span>
+        </button>
+        <button id="btn-restore-session" class="btn btn-sm btn-outline btn-lux-action" title="Googleドライブの相談一覧（または端末ファイル）から復元">
+          <i class="fa-solid fa-cloud-arrow-up"></i> <span class="btn-text">読み込み</span>
+        </button>
+        <input type="file" id="file-restore-input" accept=".md,.markdown" style="display: none;">
       </div>
     </div>
 
-    <!-- 右側：各種操作・設定ドック（全アイコン化・ポップオーバーUI） -->
+    <!-- 中央：PC専用 統合ステータス管理ドック（スマホ時は非表示になりカメラエリアが空く） -->
+    <div class="header-center pc-only-header-center" id="header-center">
+      <div class="unified-status-box status-ready">
+        <span class="status-pulse-dot"></span>
+        <i class="fa-solid fa-circle-check status-icon"></i>
+        <span class="status-text">準備完了</span>
+      </div>
+    </div>
+
+    <!-- 右側：各種操作・設定ドック（右詰めで配置） -->
     <div class="header-right">
       <!-- 全画面（フルスクリーン）切り替えボタン -->
       <button id="btn-fullscreen" class="header-icon-btn" title="全画面表示の切替">
@@ -74,17 +93,6 @@
       <!-- 操作ガイド ＆ システム設定 -->
       <button id="btn-open-guide" class="header-icon-btn" title="使い方ガイド"><i class="fa-solid fa-circle-question"></i></button>
       <button id="btn-open-settings" class="header-icon-btn" title="APIキー・Google連携設定"><i class="fa-solid fa-gear"></i></button>
-      
-      <!-- セッション保存・復元アクション（Googleドライブ自動同期＆手動フォールバック対応） -->
-      <div class="header-action-group">
-        <button id="btn-download-all" class="btn btn-sm btn-outline btn-lux-action" title="Googleドライブ（または端末）へ自動タイトル付与で一括保存">
-          <i class="fa-solid fa-cloud-arrow-down"></i> <span class="btn-text">保存</span>
-        </button>
-        <button id="btn-restore-session" class="btn btn-sm btn-outline btn-lux-action" title="Googleドライブの相談一覧（または端末ファイル）から復元">
-          <i class="fa-solid fa-cloud-arrow-up"></i> <span class="btn-text">読み込み</span>
-        </button>
-        <input type="file" id="file-restore-input" accept=".md,.markdown" style="display: none;">
-      </div>
     </div>
   </header>
 
@@ -103,10 +111,16 @@
 
     <!-- 左パネル：思考キャンバス（完全自動ダッシュボード） -->
     <section id="panel-canvas" class="panel panel-left active-panel">
-      <!-- パネルヘッダー：左側に統合ステータス、右側に操作ボタン -->
+      <!-- パネルヘッダー：PCではタイトル、スマホではステータスを表示 -->
       <div class="panel-header">
         <div class="panel-header-left">
-          <div class="unified-status-box status-ready" title="システム稼働状態">
+          <!-- PC時のみ表示されるパネルタイトル -->
+          <div class="panel-title pc-only-title">
+            <i class="fa-solid fa-compass-drafting text-gradient"></i>
+            <span>思考キャンバス</span>
+          </div>
+          <!-- スマホ時のみ表示されるスリムステータス -->
+          <div class="unified-status-box status-ready mobile-only-status" title="システム稼働状態">
             <span class="status-pulse-dot"></span>
             <i class="fa-solid fa-circle-check status-icon"></i>
             <span class="status-text">準備完了</span>
@@ -154,10 +168,16 @@
 
     <!-- 右パネル：壁打ちチャット -->
     <section id="panel-chat" class="panel panel-right">
-      <!-- パネルヘッダー：左側に統合ステータス、右側に操作ボタン -->
+      <!-- パネルヘッダー：PCではタイトル、スマホではステータスを表示 -->
       <div class="panel-header">
         <div class="panel-header-left">
-          <div class="unified-status-box status-ready" title="システム稼働状態">
+          <!-- PC時のみ表示されるパネルタイトル -->
+          <div class="panel-title pc-only-title">
+            <i class="fa-solid fa-comments text-gradient"></i>
+            <span>壁打ちチャット</span>
+          </div>
+          <!-- スマホ時のみ表示されるスリムステータス -->
+          <div class="unified-status-box status-ready mobile-only-status" title="システム稼働状態">
             <span class="status-pulse-dot"></span>
             <i class="fa-solid fa-circle-check status-icon"></i>
             <span class="status-text">準備完了</span>
@@ -291,7 +311,7 @@
         <button id="btn-close-guide" class="modal-close-btn">&times;</button>
       </div>
       <div class="modal-body markdown-body">
-        <h4>■ Dual Hub v1.1.3 の新コンセプト</h4>
+        <h4>■ Dual Hub v1.1.4 の新コンセプト</h4>
         <p>思考を広げる「壁打ちチャット」と、意思決定の道筋・比較表を完全自動で整理する「思考キャンバス」が融合した知的生産コックピットです。</p>
         
         <h4>■ Googleドライブ完全自動同期</h4>
@@ -362,7 +382,7 @@
     </div>
   </div>
 
-  <!-- Mermaid図解 特大拡大表示モーダル（ベクタースケーリング対応） -->
+  <!-- Mermaid図解 特大拡大表示モーダル（スマホ横向きスクロール対応） -->
   <div id="diagram-zoom-modal" class="modal-backdrop diagram-zoom-backdrop" style="display: none;">
     <div class="diagram-zoom-dialog">
       <div class="diagram-zoom-header">
