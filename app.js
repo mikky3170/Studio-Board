@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.23] v1.1.3 正式版：両パネルステータス一括同期、全画面切替（Fullscreen API安全ガード付）、キャンバス見出し自動ストリップサニタイザー
+// [稼働Ver 作業版 Rev.24] v1.1.4 正式版：PC中央/モバイルパネル統合ステータス完全同期、Mermaid文字欠け根絶設定、拡大モーダルスクロール対応
 
 const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
 const FALLBACK_MODEL = 'gemini-flash-lite-latest';
@@ -172,7 +172,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   updateReadyStatus();
 });
 
-// Mermaid.js 公式非破壊初期化
+// Mermaid.js 公式非破壊初期化（フォントサイズ完全固定・文字欠け根絶設定）
 function initMermaid() {
   if (typeof mermaid !== 'undefined') {
     mermaid.initialize({
@@ -180,14 +180,14 @@ function initMermaid() {
       theme: state.currentTheme === 'luminous' ? 'neutral' : 'dark',
       securityLevel: 'loose',
       fontFamily: 'Inter, Noto Sans JP, sans-serif',
-      fontSize: 14,
+      fontSize: 13, // 文字欠け防止のため13pxに固定
       flowchart: {
         htmlLabels: true,
         useMaxWidth: true,
         nodeSpacing: 45,
         rankSpacing: 45,
         curve: 'basis',
-        padding: 24
+        padding: 20
       },
       suppressErrorRendering: true
     });
@@ -204,7 +204,6 @@ function applyTheme(themeName) {
   updateBodyClasses();
   localStorage.setItem(STORAGE_KEY_THEME, themeName);
 
-  // ポップオーバーメニューのactive更新
   if (DOM.popoverThemeMenu) {
     DOM.popoverThemeMenu.querySelectorAll('.popover-item').forEach(item => {
       item.classList.toggle('active', item.getAttribute('data-value') === themeName);
@@ -215,7 +214,7 @@ function applyTheme(themeName) {
   renderCanvas();
 }
 
-// 文字サイズ切り替え処理
+// 文字サイズ切り替え処理（Mermaid図解には波及させない）
 function applyFontSize(sizeName) {
   if (!['sm', 'md', 'lg', 'xl'].includes(sizeName)) sizeName = 'md';
   state.currentFontSize = sizeName;
@@ -535,14 +534,14 @@ function getDynamicReferenceYearMonth() {
   return `${BASE_FLOOR_YEAR}年${BASE_FLOOR_MONTH}月`;
 }
 
-// 図解拡大モーダル制御（ベクタースケーリング・特大表示化）
+// 図解拡大モーダル制御（横向き・情報過多時スムーズスクロール完全対応）
 function openDiagramZoomModal(svgHtml) {
   DOM.diagramZoomBody.innerHTML = svgHtml;
   const svgEl = DOM.diagramZoomBody.querySelector('svg');
   if (svgEl) {
     svgEl.removeAttribute('width');
     svgEl.removeAttribute('height');
-    svgEl.style.maxWidth = '100%';
+    svgEl.style.maxWidth = 'none';
     svgEl.style.height = 'auto';
   }
   DOM.diagramZoomModal.style.display = 'flex';
@@ -591,7 +590,7 @@ function closeGuideModal() {
   DOM.guideModal.style.display = 'none';
 }
 
-// 統合ステータス管理（両パネル一括完全同期）
+// 統合ステータス管理（PC中央 ＆ モバイル各パネル一括完全同期）
 function updateReadyStatus() {
   if (state.statusResetTimer) {
     clearTimeout(state.statusResetTimer);
@@ -612,10 +611,10 @@ function setUnifiedStatus(type, text, iconClass = 'fa-circle-check', autoResetSe
     state.statusResetTimer = null;
   }
 
-  // キャンバス側・チャット側の両パネルに配置されたステータスボックスを同時更新
+  // PC中央ヘッダー、思考キャンバス、壁打ちチャットのすべてのステータスボックスを同時更新
   const statusBoxes = document.querySelectorAll('.unified-status-box');
   statusBoxes.forEach(box => {
-    box.className = `unified-status-box status-${type}`;
+    box.className = `unified-status-box status-${type} ${box.classList.contains('mobile-only-status') ? 'mobile-only-status' : ''}`;
     const txtEl = box.querySelector('.status-text');
     if (txtEl) {
       txtEl.textContent = text;
@@ -1244,7 +1243,7 @@ function sanitizeMermaidCode(rawText) {
   return clean.trim();
 }
 
-// Mermaid個別安全レンダリング処理
+// Mermaid個別安全レンダリング処理（文字欠け防止ガード）
 async function renderMermaidSafely(rootElement) {
   if (typeof mermaid === 'undefined') return;
 
