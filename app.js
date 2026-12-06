@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.21] v1.1.0 正式版：Google Drive API (v3) 完全自動同期エンジン、専用フォルダ（Dual Hub 思考セッション）ダイレクト保存＆一覧復元、ヘッダーアイコンポップオーバー制御、3大差別化テーマ対応
+// [稼働Ver 作業版 Rev.23] v1.1.3 正式版：両パネルステータス一括同期、全画面切替（Fullscreen API安全ガード付）、キャンバス見出し自動ストリップサニタイザー
 
 const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
 const FALLBACK_MODEL = 'gemini-flash-lite-latest';
@@ -42,8 +42,8 @@ const THINKING_MODES = {
   }
 };
 
-// デフォルトの思考キャンバス初期テンプレート（見える化・判断ナビゲーション型）
-const DEFAULT_CANVAS_TEMPLATE = `# 思考キャンバス\n\nここに議論の論点、検討の順番（ロードマップ）、比較表がスマートに見える化・整理されます。\n\n### 【現在の目的・ゴール】\n- （右側のチャットで自由に壁打ちを行い、話が一段落したら上の「更新」ボタンを押してください）\n\n### 【意思決定の手順・ロードマップ】\n（何をどういう順番で決めるべきか、検討ステップのフローチャートがここに自動構築されます）\n\n### 【判断材料・比較表（チャット連携）】\n（チャット内で議論された比較表や検討データが、そのまま漏れなくここに集約されます）\n\n### 【確定した方針・ユーザーの決断】\n- （※ユーザー自身がチャットで明確に「これにする」と決めたことだけがここに記録されます。AIが勝手に決めることはありません）\n\n### 【現在検討中のステップ ＆ 次に答えるべき問い】\n- `;
+// デフォルトの思考キャンバス初期テンプレート（重複見出し「# 思考キャンバス」を廃止して省スペース化）
+const DEFAULT_CANVAS_TEMPLATE = `### 【現在の目的・ゴール】\n- （右側のチャットで自由に壁打ちを行い、話が一段落したら上の「更新」ボタンを押してください）\n\n### 【意思決定の手順・ロードマップ】\n（何をどういう順番で決めるべきか、検討ステップのフローチャートがここに自動構築されます）\n\n### 【判断材料・比較表（チャット連携）】\n（チャット内で議論された比較表や検討データが、そのまま漏れなくここに集約されます）\n\n### 【確定した方針・ユーザーの決断】\n- （※ユーザー自身がチャットで明確に「これにする」と決めたことだけがここに記録されます。AIが勝手に決めることはありません）\n\n### 【現在検討中のステップ ＆ 次に答えるべき問い】\n- `;
 
 // アプリケーション状態
 const state = {
@@ -75,12 +75,8 @@ const state = {
 const DOM = {
   // ヘッダー ＆ ブランド
   brandUnit: document.getElementById('brand-unit'),
-  unifiedStatusBox: document.getElementById('unified-status-box'),
-  statusPulseDot: document.getElementById('status-pulse-dot'),
-  statusIcon: document.getElementById('status-icon'),
-  statusText: document.getElementById('status-text'),
-  
-  // ヘッダー ポップオーバー群
+  btnFullscreen: document.getElementById('btn-fullscreen'),
+  iconFullscreen: document.getElementById('icon-fullscreen'),
   btnPopoverFontSize: document.getElementById('btn-popover-fontsize'),
   popoverFontSizeMenu: document.getElementById('popover-fontsize-menu'),
   btnPopoverTheme: document.getElementById('btn-popover-theme'),
@@ -142,7 +138,9 @@ const DOM = {
   btnQuoteToChat: document.getElementById('btn-quote-to-chat'),
 
   // 壁打ちチャット
-  selectThinkingMode: document.getElementById('select-thinking-mode'),
+  btnPopoverThinking: document.getElementById('btn-popover-thinking'),
+  currentThinkingLabel: document.getElementById('current-thinking-label'),
+  popoverThinkingMenu: document.getElementById('popover-thinking-menu'),
   toggleSearchGrounding: document.getElementById('toggle-search-grounding'),
   btnClearChat: document.getElementById('btn-clear-chat'),
   chatMessages: document.getElementById('chat-messages'),
@@ -236,12 +234,20 @@ function updateBodyClasses() {
   document.body.className = `theme-${state.currentTheme} font-size-${state.currentFontSize}`;
 }
 
-// 思考スタンス切り替え
+// 思考スタンス切り替え（ポップオーバー対応）
 function applyThinkingMode(mode) {
   if (!THINKING_MODES[mode]) mode = 'balanced';
   state.thinkingMode = mode;
-  DOM.selectThinkingMode.value = mode;
   localStorage.setItem(STORAGE_KEY_THINKING_MODE, mode);
+
+  if (DOM.currentThinkingLabel) {
+    DOM.currentThinkingLabel.textContent = THINKING_MODES[mode].label;
+  }
+  if (DOM.popoverThinkingMenu) {
+    DOM.popoverThinkingMenu.querySelectorAll('.popover-item').forEach(item => {
+      item.classList.toggle('active', item.getAttribute('data-value') === mode);
+    });
+  }
 
   if (mode === 'precise' && !state.isSearchGroundingActive) {
     state.isSearchGroundingActive = true;
@@ -249,6 +255,29 @@ function applyThinkingMode(mode) {
     setUnifiedStatus('info', '厳密モード連動：最新Web検索をONにしました', 'fa-globe', 3);
   } else {
     setUnifiedStatus('info', `思考スタンスを「${THINKING_MODES[mode].label}」に切替`, 'fa-sliders', 3);
+  }
+}
+
+// 全画面切り替えトグル処理（安全ガード付き）
+function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) {
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(e => console.warn(e));
+      } else if (document.documentElement.webkitRequestFullscreen) {
+        document.documentElement.webkitRequestFullscreen();
+      }
+      setUnifiedStatus('info', '全画面表示に切り替えました', 'fa-expand', 2);
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(e => console.warn(e));
+      } else if (document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      }
+      setUnifiedStatus('info', '全画面表示を解除しました', 'fa-compress', 2);
+    }
+  } catch (err) {
+    console.warn('Fullscreen not supported or allowed:', err);
   }
 }
 
@@ -295,10 +324,25 @@ function loadStoredSettings() {
 
 // イベントリスナー登録
 function initEventListeners() {
+  // 全画面切り替えボタン
+  if (DOM.btnFullscreen) {
+    DOM.btnFullscreen.addEventListener('click', toggleFullscreen);
+    const updateFsIcon = () => {
+      const isFull = !!document.fullscreenElement;
+      if (DOM.iconFullscreen) {
+        DOM.iconFullscreen.className = isFull ? 'fa-solid fa-compress' : 'fa-solid fa-expand';
+      }
+      DOM.btnFullscreen.title = isFull ? '全画面表示の解除' : '全画面表示の切替';
+    };
+    document.addEventListener('fullscreenchange', updateFsIcon);
+    document.addEventListener('webkitfullscreenchange', updateFsIcon);
+  }
+
   // ヘッダー ポップオーバー開閉
   DOM.btnPopoverFontSize.addEventListener('click', (e) => {
     e.stopPropagation();
     DOM.popoverThemeMenu.style.display = 'none';
+    if (DOM.popoverThinkingMenu) DOM.popoverThinkingMenu.style.display = 'none';
     const isOpen = DOM.popoverFontSizeMenu.style.display === 'flex';
     DOM.popoverFontSizeMenu.style.display = isOpen ? 'none' : 'flex';
   });
@@ -306,9 +350,21 @@ function initEventListeners() {
   DOM.btnPopoverTheme.addEventListener('click', (e) => {
     e.stopPropagation();
     DOM.popoverFontSizeMenu.style.display = 'none';
+    if (DOM.popoverThinkingMenu) DOM.popoverThinkingMenu.style.display = 'none';
     const isOpen = DOM.popoverThemeMenu.style.display === 'flex';
     DOM.popoverThemeMenu.style.display = isOpen ? 'none' : 'flex';
   });
+
+  // 思考スタンス ポップオーバー開閉
+  if (DOM.btnPopoverThinking) {
+    DOM.btnPopoverThinking.addEventListener('click', (e) => {
+      e.stopPropagation();
+      DOM.popoverFontSizeMenu.style.display = 'none';
+      DOM.popoverThemeMenu.style.display = 'none';
+      const isOpen = DOM.popoverThinkingMenu.style.display === 'flex';
+      DOM.popoverThinkingMenu.style.display = isOpen ? 'none' : 'flex';
+    });
+  }
 
   // ポップオーバーアイテム選択
   DOM.popoverFontSizeMenu.querySelectorAll('.popover-item').forEach(item => {
@@ -327,10 +383,20 @@ function initEventListeners() {
     });
   });
 
+  if (DOM.popoverThinkingMenu) {
+    DOM.popoverThinkingMenu.querySelectorAll('.popover-item').forEach(item => {
+      item.addEventListener('click', () => {
+        applyThinkingMode(item.getAttribute('data-value'));
+        DOM.popoverThinkingMenu.style.display = 'none';
+      });
+    });
+  }
+
   // 画面クリックでポップオーバーを閉じる
   document.addEventListener('click', () => {
     DOM.popoverFontSizeMenu.style.display = 'none';
     DOM.popoverThemeMenu.style.display = 'none';
+    if (DOM.popoverThinkingMenu) DOM.popoverThinkingMenu.style.display = 'none';
   });
 
   // Googleドライブステータスボタン
@@ -361,10 +427,6 @@ function initEventListeners() {
     DOM.tabBtnCanvas.addEventListener('click', () => switchMobilePanel('canvas'));
     DOM.tabBtnChat.addEventListener('click', () => switchMobilePanel('chat'));
   }
-
-  DOM.selectThinkingMode.addEventListener('change', (e) => {
-    applyThinkingMode(e.target.value);
-  });
 
   DOM.btnOpenGuide.addEventListener('click', openGuideModal);
   DOM.btnCloseGuide.addEventListener('click', closeGuideModal);
@@ -529,7 +591,7 @@ function closeGuideModal() {
   DOM.guideModal.style.display = 'none';
 }
 
-// 統合ステータス管理
+// 統合ステータス管理（両パネル一括完全同期）
 function updateReadyStatus() {
   if (state.statusResetTimer) {
     clearTimeout(state.statusResetTimer);
@@ -550,10 +612,20 @@ function setUnifiedStatus(type, text, iconClass = 'fa-circle-check', autoResetSe
     state.statusResetTimer = null;
   }
 
-  DOM.unifiedStatusBox.className = `unified-status-box status-${type}`;
-  DOM.statusText.textContent = text;
-  DOM.statusText.title = text;
-  DOM.statusIcon.className = `fa-solid ${iconClass}`;
+  // キャンバス側・チャット側の両パネルに配置されたステータスボックスを同時更新
+  const statusBoxes = document.querySelectorAll('.unified-status-box');
+  statusBoxes.forEach(box => {
+    box.className = `unified-status-box status-${type}`;
+    const txtEl = box.querySelector('.status-text');
+    if (txtEl) {
+      txtEl.textContent = text;
+      txtEl.title = text;
+    }
+    const iconEl = box.querySelector('.status-icon');
+    if (iconEl) {
+      iconEl.className = `fa-solid ${iconClass} status-icon`;
+    }
+  });
 
   if (autoResetSec > 0) {
     state.statusResetTimer = setTimeout(() => {
@@ -1070,10 +1142,13 @@ async function restoreSessionFromMarkdown(content) {
     throw new Error('一括保存ファイルの構造ヘッダーが見つかりません。');
   }
 
-  const restoredCanvasMarkdown = content.substring(
+  let restoredCanvasMarkdown = content.substring(
     canvasStartIndex + canvasHeader.length,
     dividerIndex
   ).trim();
+
+  // 重複大見出しの自動除去
+  restoredCanvasMarkdown = sanitizeCanvasMarkdown(restoredCanvasMarkdown);
 
   const chatStartIndex = content.indexOf(chatHeader, dividerIndex);
   const restoredChatHistory = [];
@@ -1237,8 +1312,23 @@ function escapeHtml(str) {
   return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-// キャンバス描画（完全自動ダッシュボード・シマー光彩付き）
+// キャンバスMarkdown用サニタイザー（古い「# 思考キャンバス」見出しを強制除去）
+function sanitizeCanvasMarkdown(rawMarkdown) {
+  if (!rawMarkdown) return '';
+  return rawMarkdown
+    .replace(/^#\s*思考キャンバス[\r\n]*/i, '')
+    .replace(/^#\s*.*思考キャンバス.*[\r\n]*/i, '')
+    .trim();
+}
+
+// キャンバス描画（サニタイザー適用・重複タイトル除去・シマー光彩付き）
 async function renderCanvas(withShimmer = false) {
+  const cleanMarkdown = sanitizeCanvasMarkdown(state.canvasMarkdown);
+  if (cleanMarkdown !== state.canvasMarkdown) {
+    state.canvasMarkdown = cleanMarkdown;
+    localStorage.setItem(STORAGE_KEY_CANVAS, state.canvasMarkdown);
+  }
+
   if (typeof marked === 'undefined') {
     DOM.canvasPreview.textContent = state.canvasMarkdown;
     return;
@@ -1553,7 +1643,7 @@ async function renderChatHistory() {
       <div class="system-intro-card">
         <div class="intro-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
         <h3>知的な壁打ちを始めましょう</h3>
-        <p>アイディアの相談や論理の深掘りを普段通り投げかけてください。「思考」からひらめき・標準・厳密を切り替えられます。最新情報が必要な時は「最新Web検索」をONにします。左のキャンバスが論点整理と意思決定ロードマップを完全自動で見える化します。</p>
+        <p>アイディアの相談や論理の深掘りを普段通り投げかけてください。「思考スタンス」からひらめき・標準・厳密を切り替えられます。最新情報が必要な時は「最新Web検索」をONにします。左のキャンバスが論点整理と意思決定ロードマップを完全自動で見える化します。</p>
       </div>`;
     return;
   }
@@ -1731,7 +1821,7 @@ const CANVAS_LOGIC_SYSTEM_INSTRUCTION = `あなたはユーザーの「思考の
 - ユーザー自身がチャット内で明確に「これにする」「これで決定する」と宣言・承諾していない事項は、絶対に【確定した方針・ユーザーの決断】に書いてはなりません。
 - AI側が強く推奨した案や、現在比較検討中の事項は、すべて「検討中の論点」として扱い、ユーザーの判断待ちであることを明記してください。勝手に決定事項へ格上げすることは重大なバグとみなします。
 
-出力フォーマット（必ず以下のセクション構成を厳守してください）：
+出力フォーマット（必ず以下のセクション構成を厳守してください。大見出しの「# 思考キャンバス」は含めず、以下のH3セクションから直接出力してください）：
 
 ### 【現在の目的・ゴール】
 - ユーザーの本音の目的や動機、絶対に避けたい失敗（ガッカリ感）を明確に記述する。
@@ -1959,7 +2049,7 @@ function extractVisualArtifactsFromChat(chatHistory) {
   return { mermaid: latestMermaid, tables: collectedTables };
 }
 
-// 思考キャンバス 統合更新パイプライン（完全自動ダッシュボード・シマー光彩付き）
+// 思考キャンバス 統合更新パイプライン（重複見出し「# 思考キャンバス」を廃止して直接目的ゴールから構築）
 async function updateCanvasFromAI(isManual = false) {
   if (state.chatHistory.length === 0) {
     if (isManual) {
@@ -2039,8 +2129,8 @@ async function updateCanvasFromAI(isManual = false) {
       }
     }
 
-    // 4. キャンバス全体の再構築
-    let finalCanvasMarkdown = '# 思考キャンバス\n\n';
+    // 4. キャンバス全体の再構築（ヘッダーと重複する「# 思考キャンバス」は出力せず直接セクションを開始）
+    let finalCanvasMarkdown = '';
 
     const goalSection = extractSection(logicMarkdown, '【現在の目的・ゴール】');
     const decisionSection = extractSection(logicMarkdown, '【確定した方針・ユーザーの決断】') || extractSection(logicMarkdown, '【決定事項・確定方針】');
