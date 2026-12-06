@@ -1,4 +1,4 @@
-/* [稼働Ver 作業版 Rev.21] v1.1.0 正式版：3大完全差別化テーマ（インペリアル・ダーク / クリスタル・ライト / ネオ・ポップ）、ヘッダーアイコンポップオーバーメニュー、ブランドユニット流動スケーリング、Googleドライブ相談一覧モーダルスタイル実装 */
+/* [稼働Ver 作業版 Rev.23] v1.1.3 正式版：ツールバー左側統合ステータスレイアウト、100dvh適用、スマホ時ツールバー押し出し防止、全画面表示対応 */
 
 :root {
   --font-family-base: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -148,7 +148,7 @@ body.theme-pop {
 }
 
 /* ==========================================================================
-   ベースリセット ＆ レイアウト骨格
+   ベースリセット ＆ レイアウト骨格（100dvh完全対応）
    ========================================================================== */
 *, *::before, *::after {
   box-sizing: border-box;
@@ -158,7 +158,8 @@ body.theme-pop {
 
 html, body {
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   font-family: var(--font-family-base);
   font-size: 14px;
@@ -186,6 +187,7 @@ html, body {
   padding: 0 14px;
   z-index: 100;
   position: relative;
+  flex-shrink: 0;
 }
 
 /* ブランド統合ユニット（ロゴ＋タイトル＋バージョンが調和） */
@@ -220,7 +222,7 @@ html, body {
   white-space: nowrap;
 }
 
-/* 極小ジュエル・バージョンバッジ */
+/* 極小ジュエル・バージョンバッジ（タイトルの右横） */
 .version-badge {
   font-family: var(--font-family-mono);
   font-size: 0.65rem;
@@ -235,88 +237,6 @@ html, body {
   cursor: help;
   white-space: nowrap;
   line-height: 1.4;
-}
-
-/* 中央：統合ステータス管理ドック */
-.header-center {
-  flex: 1;
-  max-width: 440px;
-  margin: 0 10px;
-  display: flex;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.unified-status-box {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 600;
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-light);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
-  transition: all var(--transition-normal);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-.status-pulse-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.unified-status-box.status-ready {
-  background-color: var(--status-ready-bg);
-  border-color: var(--border-color);
-  color: var(--status-ready-text);
-}
-.unified-status-box.status-ready .status-pulse-dot {
-  background-color: var(--status-ready-dot);
-  box-shadow: 0 0 10px var(--status-ready-dot);
-}
-
-.unified-status-box.status-busy {
-  background-color: rgba(245, 158, 11, 0.14);
-  border-color: rgba(245, 158, 11, 0.45);
-  color: #fbbf24;
-}
-.unified-status-box.status-busy .status-pulse-dot {
-  background-color: #f59e0b;
-  box-shadow: 0 0 12px #f59e0b;
-  animation: pulse-ring 1.1s infinite ease-in-out;
-}
-
-.unified-status-box.status-info {
-  background-color: rgba(56, 189, 248, 0.14);
-  border-color: rgba(56, 189, 248, 0.45);
-  color: #38bdf8;
-}
-.unified-status-box.status-info .status-pulse-dot {
-  background-color: #38bdf8;
-  box-shadow: 0 0 10px #38bdf8;
-}
-
-.unified-status-box.status-warning {
-  background-color: rgba(239, 68, 68, 0.14);
-  border-color: rgba(239, 68, 68, 0.45);
-  color: #f87171;
-}
-.unified-status-box.status-warning .status-pulse-dot {
-  background-color: #ef4444;
-  box-shadow: 0 0 10px #ef4444;
-}
-
-@keyframes pulse-ring {
-  0% { transform: scale(0.9); opacity: 0.7; }
-  50% { transform: scale(1.35); opacity: 1; }
-  100% { transform: scale(0.9); opacity: 0.7; }
 }
 
 /* 右側操作グループ（アイコン・ポップオーバー化） */
@@ -417,6 +337,29 @@ html, body {
   font-weight: 700;
 }
 
+/* 思考スタンスポップオーバーセレクター（ボタン＆メニュー） */
+.thinking-popover-anchor {
+  display: inline-flex;
+}
+.btn-thinking-selector {
+  font-size: 0.8rem;
+  padding: 4px 8px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.thinking-chevron {
+  font-size: 0.65rem;
+  opacity: 0.75;
+  transition: transform var(--transition-fast);
+}
+.thinking-popover-menu {
+  min-width: 160px;
+  left: auto;
+  right: 0;
+}
+
 .header-action-group {
   display: flex;
   align-items: center;
@@ -506,6 +449,7 @@ html, body {
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--text-secondary);
+  flex-shrink: 0;
 }
 .toggle-switch input {
   display: none;
@@ -551,6 +495,7 @@ html, body {
   gap: 8px;
   align-items: center;
   z-index: 90;
+  flex-shrink: 0;
 }
 
 .mobile-tab-btn {
@@ -578,11 +523,12 @@ html, body {
 }
 
 /* ==========================================================================
-   メインワークスペース
+   メインワークスペース（100dvh完全連動）
    ========================================================================== */
 .main-workspace {
   display: flex;
   height: calc(100vh - 52px);
+  height: calc(100dvh - 52px);
   width: 100%;
   overflow: hidden;
   padding: 12px;
@@ -601,26 +547,112 @@ html, body {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), var(--border-glow);
   overflow: hidden;
   position: relative;
+  min-height: 0;
 }
 
+/* パネルヘッダー（左側にステータス、右側にツールバー） */
 .panel-header {
   height: 46px;
-  padding: 0 14px;
+  padding: 0 12px;
   background-color: rgba(255, 255, 255, 0.02);
   border-bottom: 1px solid var(--border-light);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   flex-shrink: 0;
 }
 
-.panel-title {
+.panel-header-left {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.94rem;
-  font-weight: 700;
-  color: var(--text-main);
+  overflow: hidden;
+}
+
+/* 統合ステータスドック（ツールバー左側配置） */
+.unified-status-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-light);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+  transition: all var(--transition-normal);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.status-pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.status-icon {
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+.status-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unified-status-box.status-ready {
+  background-color: var(--status-ready-bg);
+  border-color: var(--border-color);
+  color: var(--status-ready-text);
+}
+.unified-status-box.status-ready .status-pulse-dot {
+  background-color: var(--status-ready-dot);
+  box-shadow: 0 0 8px var(--status-ready-dot);
+}
+
+.unified-status-box.status-busy {
+  background-color: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
+}
+.unified-status-box.status-busy .status-pulse-dot {
+  background-color: #f59e0b;
+  box-shadow: 0 0 10px #f59e0b;
+  animation: pulse-ring 1.1s infinite ease-in-out;
+}
+
+.unified-status-box.status-info {
+  background-color: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.45);
+  color: #38bdf8;
+}
+.unified-status-box.status-info .status-pulse-dot {
+  background-color: #38bdf8;
+  box-shadow: 0 0 8px #38bdf8;
+}
+
+.unified-status-box.status-warning {
+  background-color: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #f87171;
+}
+.unified-status-box.status-warning .status-pulse-dot {
+  background-color: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+}
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  50% { transform: scale(1.35); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.7; }
 }
 
 .text-gradient {
@@ -632,11 +664,13 @@ html, body {
 .panel-toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .panel-content {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 18px;
   position: relative;
@@ -756,6 +790,8 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  flex: 1;
+  min-height: 0;
 }
 
 .system-intro-card {
@@ -890,6 +926,7 @@ html, body {
   color: #f87171;
   font-size: 0.82rem;
   font-weight: 600;
+  flex-shrink: 0;
 }
 .voice-pulse-ring {
   width: 10px;
@@ -903,6 +940,7 @@ html, body {
   padding: 8px 16px;
   background-color: var(--bg-secondary);
   border-top: 1px solid var(--border-light);
+  flex-shrink: 0;
 }
 .attachment-preview-badge {
   display: inline-flex;
@@ -930,11 +968,14 @@ html, body {
   color: #f87171;
 }
 
+/* チャット入力フッター（下部見切れ防止固定） */
 .chat-input-footer {
   padding: 12px 16px;
   background-color: var(--bg-glass);
   border-top: 1px solid var(--border-light);
   flex-shrink: 0;
+  position: relative;
+  z-index: 10;
 }
 
 .input-box-container {
@@ -962,6 +1003,7 @@ html, body {
   align-items: center;
   gap: 4px;
   padding-bottom: 2px;
+  flex-shrink: 0;
 }
 
 .tool-btn {
@@ -1419,7 +1461,7 @@ html, body {
 }
 
 /* ==========================================================================
-   モバイル・レスポンシブ（画面幅 768px 以下）
+   モバイル・レスポンシブ（画面幅 768px 以下：100dvh完全防御 ＆ 押し出しゼロ）
    ========================================================================== */
 @media (max-width: 768px) {
   .app-header {
@@ -1427,34 +1469,42 @@ html, body {
     height: 48px;
   }
   
-  .brand-title {
-    font-size: 0.95rem; /* スマホでもタイトルDual Hubを絶対に消さず縮小表示 */
+  .header-left {
+    flex-shrink: 0;
+  }
+
+  .brand-unit {
+    gap: 5px;
   }
   
-  .header-center {
-    margin: 0 4px;
-    max-width: none;
+  .brand-title {
+    font-size: 0.95rem;
   }
-  .unified-status-box {
-    padding: 3px 8px;
-    font-size: 0.72rem;
+
+  .version-badge {
+    font-size: 0.62rem;
+    padding: 1px 5px;
+  }
+  
+  .header-right {
+    gap: 4px;
+    flex-shrink: 0;
   }
   
   .header-right .btn-text {
     display: none; /* ボタン文字のみ非表示にして32x32pxアイコン化 */
-  }
-  .header-right {
-    gap: 4px;
   }
 
   .mobile-tab-bar {
     display: flex;
   }
 
+  /* ワークスペース：ヘッダー(48px) + タブバー(42px) = 90px 引いた高さを100dvhで完全確保 */
   .main-workspace {
     flex-direction: column;
     padding: 6px;
     height: calc(100vh - 90px);
+    height: calc(100dvh - 90px);
     gap: 0;
   }
 
@@ -1465,19 +1515,45 @@ html, body {
   .panel.active-panel {
     display: flex;
     height: 100%;
+    min-height: 0;
   }
 
-  .panel-header .panel-title {
-    display: none;
+  /* パネルヘッダー：左のステータスと右のボタン群の調和 */
+  .panel-header {
+    height: 42px;
+    padding: 0 8px;
+    gap: 6px;
   }
-  
+
+  .unified-status-box {
+    padding: 2px 8px;
+    font-size: 0.72rem;
+    gap: 5px;
+  }
+
   .panel-toolbar {
-    width: 100%;
-    justify-content: flex-end;
+    gap: 4px;
+  }
+
+  .panel-toolbar .toggle-label {
+    display: none; /* スマホ時はトグルラベル文字を省いてスイッチアイコン化 */
+  }
+
+  .panel-toolbar .btn-sm {
+    padding: 3px 6px;
+    font-size: 0.74rem;
   }
 
   .chat-bubble-container {
     max-width: 96%;
+  }
+
+  .chat-input-footer {
+    padding: 8px 10px;
+  }
+
+  .input-box-container {
+    padding: 6px 10px;
   }
   
   .markdown-body ul, .markdown-body ol {
