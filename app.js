@@ -1,4 +1,4 @@
-// [稼働Ver 作業版 Rev.24] v1.1.4 正式版：PC中央/モバイルパネル統合ステータス完全同期、Mermaid文字欠け根絶設定、拡大モーダルスクロール対応
+// [稼働Ver 作業版 Rev.25] v1.1.5 正式版：音声入力完了後のキーボード自動ポップアップ抑止（手動タップ時のみ起動）、PC中央/モバイルパネル統合ステータス完全同期
 
 const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
 const FALLBACK_MODEL = 'gemini-flash-lite-latest';
@@ -1620,7 +1620,7 @@ async function stopVoiceRecording(shouldProcess = true) {
     autoResizeTextarea();
   } finally {
     DOM.voiceIndicator.style.display = 'none';
-    DOM.chatInput.focus();
+    // 音声認識完了後のキーボード自動ポップアップを抑止（手動タップ時のみキーボードを起動）
   }
 }
 
