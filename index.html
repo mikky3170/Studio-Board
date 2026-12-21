@@ -1,10 +1,21 @@
-<!-- [稼働Ver 作業版 Rev.24] v1.1.4 正式版：保存/読込の左側配置（カメラ干渉回避）、PC中央ステータス/タイトル完全復元、モバイルツールバー連動ステータス、図解スクロール拡大対応 -->
+<!-- [稼働Ver 作業版 Rev.25] v1.1.5 正式版：ホーム画面追加アプリアイコン(icon.png)＆PWA Webクリップ対応メタタグ追加、全バージョン表記をv1.1.5へ更新 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Dual Hub v1.1.4</title>
+  <title>Dual Hub v1.1.5</title>
+  
+  <!-- アプリアイコン設定（iOS Safari ホーム画面追加 ＆ Android / 一般ブラウザ） -->
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="icon" type="image/png" href="icon.png">
+  
+  <!-- Webクリップ・PWA対応メタタグ（ホーム画面起動時のネイティブ全画面化・UI最適化） -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dual Hub">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0a0c10">
   
   <!-- FontAwesome & Google Fonts -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -30,7 +41,7 @@
       <div class="brand-unit" id="brand-unit">
         <i class="fa-solid fa-brain-circuit brand-icon"></i>
         <span class="brand-title">Dual Hub</span>
-        <span class="version-badge" id="app-version-badge" title="システム正常稼働中 (v1.1.4)">v1.1.4</span>
+        <span class="version-badge" id="app-version-badge" title="システム正常稼働中 (v1.1.5)">v1.1.5</span>
       </div>
       <!-- セッション保存・復元アクション（スマホ時にカメラに被らないようタイトルの右に配置） -->
       <div class="header-action-group">
@@ -311,7 +322,7 @@
         <button id="btn-close-guide" class="modal-close-btn">&times;</button>
       </div>
       <div class="modal-body markdown-body">
-        <h4>■ Dual Hub v1.1.4 の新コンセプト</h4>
+        <h4>■ Dual Hub v1.1.5 の新コンセプト</h4>
         <p>思考を広げる「壁打ちチャット」と、意思決定の道筋・比較表を完全自動で整理する「思考キャンバス」が融合した知的生産コックピットです。</p>
         
         <h4>■ Googleドライブ完全自動同期</h4>
